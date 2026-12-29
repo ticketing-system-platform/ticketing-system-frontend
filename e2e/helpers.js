@@ -65,7 +65,8 @@ export const snapFrame = (page) => page.frameLocator('#snap-midtrans')
 export async function chooseBcaVa(page) {
   const snap = snapFrame(page)
   await snap.getByText('Virtual account', { exact: true }).click()
-  await snap.locator('a[href="#/bank-transfer/bca-va"]').click()
+  // Midtrans kadang juga menampilkan BCA di "Recommended payment method", di atas daftar ini
+  await snap.locator('a[href="#/bank-transfer/bca-va"]').last().click()
 
   const vaNumber = snap.getByText(/^\d{15,}$/).first()
   await expect(vaNumber).toBeVisible({ timeout: 30_000 })

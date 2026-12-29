@@ -162,7 +162,7 @@ test.describe('Customer', () => {
 
     // Halaman Checkout
     await expect(page).toHaveURL(/\/checkout$/)
-    await expect(page.getByText(customer.email)).toBeVisible()
+    await expect(page.getByRole('paragraph').filter({ hasText: customer.email })).toBeVisible()
     const { price } = bought.ticket_types.find((type) => type.name === 'Reguler')
     await expect(page.getByText('Total bayar').locator('..')).toContainText((price * 2).toLocaleString('id-ID'))
     await page.getByRole('button', { name: 'Bayar Sekarang' }).click()
@@ -386,8 +386,9 @@ test.describe('Admin', () => {
     await page.getByPlaceholder('Kode order / nama / email').fill(customer.email)
     await page.getByRole('button', { name: 'Cari' }).click()
     await expect(page.locator('tbody tr')).toHaveCount(2)
-    await expect(page.getByText(paidOrder.code)).toBeVisible()
-    await expect(page.getByText(expiredOrderCode)).toBeVisible()
+    // Kode pesanan juga ada di daftar notifikasi yang tertutup, jadi cari di tabelnya
+    await expect(page.locator('tbody').getByText(paidOrder.code)).toBeVisible()
+    await expect(page.locator('tbody').getByText(expiredOrderCode)).toBeVisible()
 
     await page.getByRole('button', { name: 'Lunas', exact: true }).click()
     await expect(page.locator('tbody tr')).toHaveCount(1)
