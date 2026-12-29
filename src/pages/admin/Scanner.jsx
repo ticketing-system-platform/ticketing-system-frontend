@@ -56,6 +56,7 @@ export default function Scanner() {
   }, [attempt])
 
   function selectEvent(e) {
+    eventIdRef.current = e.target.value // langsung berlaku untuk pindaian berikutnya
     setSearchParams({ event_id: e.target.value }, { replace: true })
     setResult(null)
   }

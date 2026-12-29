@@ -110,9 +110,13 @@ test.describe('Scan check-in', () => {
     await page.getByRole('button', { name: 'Nyalakan Kamera' }).click()
     await expect(page.getByRole('button', { name: 'Matikan Kamera' })).toBeVisible()
 
-    await gate.selectOption('7')
+    // Pindai tepat setelah pilihan diganti, sebelum halaman sempat diperbarui
+    await gate.evaluate((select) => {
+      select.value = '7'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      window.scan('TKT-UJI')
+    })
     await expect(page).toHaveURL(/event_id=7$/)
-    await page.evaluate(() => window.scan('TKT-UJI'))
     await expect(page.getByRole('status')).toContainText('Tiket ini untuk konser lain')
     expect(sent).toEqual([{ code: 'TKT-UJI', event_id: '7' }])
 
