@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CircleCheck, CircleX, Clock, SearchX, TimerOff } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CircleCheck, CircleX, Clock, SearchX, TimerOff, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import Alert from '../../components/Alert'
@@ -34,6 +34,12 @@ const views = {
     color: 'bg-negative/10 text-negative',
     title: 'Pembayaran Gagal',
     text: 'Pembayaran dibatalkan atau ditolak. Anda bisa memesan tiket kembali.',
+  },
+  refunded: {
+    icon: Undo2,
+    color: 'bg-subtle text-muted',
+    title: 'Dana Dikembalikan',
+    text: 'Pembayaran pesanan ini sudah dikembalikan. Tiketnya tidak berlaku lagi.',
   },
 }
 
@@ -205,6 +211,7 @@ function OrderStatus({ code }) {
 
   const { icon: Icon, color, title, text } = views[order.status]
   const concert = order.items[0].ticket_type.event
+  const buyable = concert.status === 'published' && concert.on_sale !== false
   return (
     <div className="booking">
       <Link to="/orders" className="text-link mb-4 inline-flex min-h-11 items-center gap-2 text-sm">
@@ -226,9 +233,9 @@ function OrderStatus({ code }) {
               Lihat Tiket Saya <ArrowRight className="size-4" />
             </Link>
           ) : (
-            <Link to={concert.status === 'published' ? '/events/' + concert.slug : '/#konser'}
+            <Link to={buyable ? '/events/' + concert.slug : '/#konser'}
               className="btn btn-secondary rounded-full px-6">
-              {concert.status === 'published' ? 'Pesan ulang' : 'Jelajahi konser'}
+              {buyable ? 'Pesan ulang' : 'Jelajahi konser'}
             </Link>
           )}
         </section>

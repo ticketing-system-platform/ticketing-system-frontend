@@ -1,6 +1,7 @@
 import { Html5Qrcode } from 'html5-qrcode'
 import { Camera, CameraOff, CircleCheck, CircleX, Keyboard, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import PageHeader from '../../components/PageHeader'
 import api from '../../lib/api'
 import { formatShortDateTime } from '../../lib/format'
@@ -12,6 +13,14 @@ const resultStyles = {
   error: { box: 'border-negative/35 bg-negative/10', text: 'text-negative', Icon: CircleX },
 }
 
+// Konser dengan jadwal terdekat dari sekarang menjadi pilihan awal
+function byNearest(events) {
+  const distance = (event) => Math.abs(Date.parse(event.start_at) - Date.now())
+  return events
+    .filter((event) => event.status === 'published' || event.tickets_sold > 0)
+    .sort((a, b) => distance(a) - distance(b))
+}
+
 export default function Scanner() {
   const scannerRef = useRef(null) // instance Html5Qrcode
   const busyRef = useRef(false) // cegah 1 QR terkirim berkali-kali
@@ -20,6 +29,36 @@ export default function Scanner() {
   const [manualCode, setManualCode] = useState('')
   const [result, setResult] = useState(null)
   const [history, setHistory] = useState([])
+  const [events, setEvents] = useState([])
+  const [eventsError, setEventsError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  // Konser yang dijaga disimpan di URL agar tidak berubah saat halaman dimuat ulang
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = searchParams.get('event_id')
+  const listed = events.some((event) => String(event.id) === requested)
+  // Konser yang tidak ada di daftar diganti, supaya yang dikirim selalu sama dengan yang tampil
+  const eventId = requested && (listed || !events.length) ? requested : String(events[0]?.id ?? '')
+  const eventIdRef = useRef(eventId) // dibaca kamera, yang memakai fungsi saat kamera dinyalakan
+  useEffect(() => {
+    eventIdRef.current = eventId
+  }, [eventId])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .get('/admin/events', { signal: controller.signal })
+      .then((res) => setEvents(byNearest(res.data.data)))
+      .catch(() => {
+        if (!controller.signal.aborted) setEventsError(true)
+      })
+    return () => controller.abort()
+  }, [attempt])
+
+  function selectEvent(e) {
+    setSearchParams({ event_id: e.target.value }, { replace: true })
+    setResult(null)
+  }
 
   // Kirim kode tiket ke backend
   async function checkin(code) {
@@ -27,7 +66,7 @@ export default function Scanner() {
     busyRef.current = true
 
     try {
-      const res = await api.post('/admin/checkin', { code })
+      const res = await api.post('/admin/checkin', { code, event_id: eventIdRef.current })
       showResult({ type: 'success', message: res.data.message, ticket: res.data.data, code })
     } catch (error) {
       const data = error.response?.data
@@ -107,6 +146,29 @@ export default function Scanner() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-6 wrap-anywhere">
+          <div className="card p-4">
+            <label htmlFor="event" className="label">Konser yang dijaga</label>
+            <select id="event" value={eventId} onChange={selectEvent} disabled={!events.length} className="input truncate">
+              {!events.length && <option value={eventId}>{eventsError ? 'Gagal dimuat' : 'Memuat konser...'}</option>}
+              {events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.title} · {formatShortDateTime(event.start_at)}
+                </option>
+              ))}
+            </select>
+            {eventsError ? (
+              <p role="alert" className="mt-2 text-xs text-negative">
+                Daftar konser gagal dimuat.
+                <button type="button" className="text-link ml-2" onClick={() => {
+                  setEventsError(false)
+                  setAttempt((value) => value + 1)
+                }}>Coba lagi</button>
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-muted">Tiket untuk konser lain akan ditolak.</p>
+            )}
+          </div>
+
           {/* Area kamera */}
           <div className="card overflow-hidden">
             <div className="relative aspect-[4/3] bg-midnight">
@@ -124,7 +186,7 @@ export default function Scanner() {
                   <CameraOff className="size-4" /> Matikan Kamera
                 </button>
               ) : (
-                <button onClick={startCamera} className="btn btn-primary w-full">
+                <button onClick={startCamera} disabled={!eventId} className="btn btn-primary w-full">
                   <Camera className="size-4" /> Nyalakan Kamera
                 </button>
               )}
@@ -145,7 +207,7 @@ export default function Scanner() {
                 placeholder="TKT-XXXXXXXXXX"
                 className="input min-w-0 flex-1 font-mono uppercase"
               />
-              <button type="submit" className="btn btn-primary">
+              <button type="submit" disabled={!eventId} className="btn btn-primary">
                 Cek
               </button>
             </div>

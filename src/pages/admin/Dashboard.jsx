@@ -1,5 +1,6 @@
 import { Clock, Receipt, ScanLine, Ticket, Wallet } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router'
+import Alert from '../../components/Alert'
 import { EventBanner } from '../../components/EventCard'
 import { concertPhoto } from '../../lib/concerts'
 import PageLoader from '../../components/Loading'
@@ -58,6 +59,16 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title="Dashboard" description="Ringkasan penjualan tiket dan kehadiran." />
+
+      {stats.refunds_needed > 0 && (
+        <div className="mb-4">
+          <Alert type="error">
+            {stats.refunds_needed} pembayaran diterima setelah ordernya ditutup dan tiketnya sudah tidak tersedia.
+            Kembalikan dananya lewat dashboard Midtrans.{' '}
+            <Link to="/admin/orders" className="text-link">Lihat transaksi</Link>
+          </Alert>
+        </div>
+      )}
 
       {/* Angka utama: total pendapatan */}
       <div className="admin-income">

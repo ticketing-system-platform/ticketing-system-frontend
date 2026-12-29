@@ -13,6 +13,8 @@ const tabs = [
   { value: 'paid', label: 'Lunas' },
   { value: 'expired', label: 'Kedaluwarsa' },
   { value: 'failed', label: 'Gagal' },
+  { value: 'needs_refund', label: 'Perlu refund' },
+  { value: 'refunded', label: 'Dikembalikan' },
 ]
 
 export default function Orders() {
@@ -144,6 +146,7 @@ export default function Orders() {
                     </td>
                     <td data-label="Status" className="px-5 py-3">
                       <StatusBadge status={order.status} />
+                      {order.needs_refund && <div className="mt-2"><StatusBadge status="needs_refund" /></div>}
                     </td>
                   </tr>
                 ))}

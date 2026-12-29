@@ -32,7 +32,7 @@ function restoreSelection(event, draft) {
   return { quantities, changed, restored: true }
 }
 
-function TicketOption({ type, qty, onAdjust }) {
+function TicketOption({ type, qty, closed, onAdjust }) {
   const max = limit(type)
   return (
     <div className="ticket-option rounded-xl border" data-selected={qty > 0}>
@@ -47,7 +47,7 @@ function TicketOption({ type, qty, onAdjust }) {
           {formatRupiah(type.price)}
         </p>
       </div>
-      {max > 0 && (
+      {max > 0 && !closed && (
         <div className="ticket-stepper">
           <button type="button" aria-label={`Kurangi tiket ${type.name}`}
             onClick={() => onAdjust(-1)} disabled={!qty}>
@@ -76,7 +76,8 @@ export default function TicketPicker({ event }) {
     .map((type) => ({ ticketType: type, qty: quantities[type.id] }))
   const count = selected.reduce((sum, item) => sum + item.qty, 0)
   const total = selected.reduce((sum, item) => sum + item.ticketType.price * item.qty, 0)
-  const available = event.ticket_types.some((type) => limit(type) > 0)
+  const closed = event.on_sale === false
+  const available = !closed && event.ticket_types.some((type) => limit(type) > 0)
 
   useEffect(() => {
     if (initial.restored) {
@@ -126,7 +127,7 @@ export default function TicketPicker({ event }) {
       )}
       <div className="mt-5 grid gap-2.5">
         {event.ticket_types.map((type) => (
-          <TicketOption key={type.id} type={type} qty={quantities[type.id] ?? 0}
+          <TicketOption key={type.id} type={type} qty={quantities[type.id] ?? 0} closed={closed}
             onAdjust={(delta) => adjust(type, delta)} />
         ))}
       </div>
@@ -145,7 +146,9 @@ export default function TicketPicker({ event }) {
         </div>
       ) : (
         <p role="status" className="my-5 text-sm text-warning">
-          {event.ticket_types.length ? 'Semua tiket sudah habis.' : 'Tiket belum tersedia.'}
+          {closed
+            ? 'Penjualan tiket sudah ditutup.'
+            : event.ticket_types.length ? 'Semua tiket sudah habis.' : 'Tiket belum tersedia.'}
         </p>
       )}
     </aside>

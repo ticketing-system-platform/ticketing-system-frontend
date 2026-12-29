@@ -22,6 +22,12 @@ export async function logout(page) {
   await expect(page).toHaveURL(/\/login$/)
 }
 
+// Pilih konser yang dijaga di halaman Scan Check-in
+export async function chooseGate(page, title) {
+  const gate = page.getByLabel('Konser yang dijaga')
+  await gate.selectOption(await gate.locator('option', { hasText: title }).getAttribute('value'))
+}
+
 // Kartu jenis tiket di halaman Detail Event, mis. ticketCard(page, 'Reguler')
 export function ticketCard(page, name) {
   return page

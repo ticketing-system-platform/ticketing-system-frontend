@@ -156,7 +156,7 @@ export default function EventForm() {
             </div>
             <div>
               <label htmlFor="start_at" className="label">
-                Waktu mulai
+                Waktu mulai (WIB)
               </label>
               <input
                 id="start_at"

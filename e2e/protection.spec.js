@@ -1,0 +1,168 @@
+import { expect, test } from '@playwright/test'
+
+// Seluruh API disimulasikan, jadi tes ini tidak membaca atau mengubah basis data.
+const show = {
+  id: 7, slug: 'konser-uji', title: 'Konser Uji', venue: 'Jakarta', status: 'published', on_sale: true,
+  description: 'Konser uji', start_at: '2027-02-06T12:30:00Z', banner_url: null,
+  ticket_types: [{ id: 2, name: 'Reguler', price: 750000, remaining: 5 }], tickets_sold: 1, tickets_quota: 6,
+}
+const order = {
+  id: 11, order_code: 'SIMULASI-01', total: 750000, status: 'expired', user: { name: 'Uji', email: 'uji@example.test' },
+  items: [{ id: 2, qty: 1, subtotal: 750000, ticket_type: { name: 'Reguler', event: show } }],
+  created_at: '2026-12-29T09:00:00Z', expires_at: '2026-12-29T09:30:00Z',
+}
+const stats = {
+  revenue: 0, paid_orders: 0, pending_orders: 0, refunds_needed: 1, tickets_issued: 0, tickets_checked_in: 0,
+  events: [], recent_orders: [],
+}
+
+async function openAs(page, role, responses = {}) {
+  await page.addInitScript(() => localStorage.setItem('token', 'token-uji'))
+  const replies = {
+    '/me': { data: { id: 1, name: 'Uji', email: 'uji@example.test', role, favorites: [], genres: [] } },
+    '/events': { data: [show] },
+    '/orders': { data: [order] },
+    '/admin/stats': { data: stats },
+    ...responses,
+  }
+  await page.route(/\/api\//, (route) => {
+    const path = new URL(route.request().url()).pathname.replace(/^\/api/, '')
+    const reply = replies[path]
+    const result = typeof reply === 'function' ? reply(route.request()) : reply
+    if (!result) return route.fulfill({ status: 404, json: { message: 'Tidak disimulasikan: ' + path } })
+    return route.fulfill(result.status ? result : { json: result })
+  })
+}
+
+const token = (page) => page.evaluate(() => localStorage.getItem('token'))
+
+test.describe('Sesi masuk', () => {
+  test('gangguan server mempertahankan sesi dan halaman bisa dicoba lagi', async ({ page }) => {
+    let down = true
+    await openAs(page, 'customer', {
+      '/me': () => down
+        ? { status: 500, json: {} }
+        : { data: { id: 1, name: 'Uji', email: 'uji@example.test', role: 'customer', favorites: [] } },
+    })
+    await page.goto('/orders')
+    await expect(page.getByText('Server belum bisa dihubungi')).toBeVisible()
+    await expect(page).toHaveURL('/orders')
+    expect(await token(page)).toBe('token-uji')
+
+    down = false
+    await page.getByRole('button', { name: 'Coba lagi' }).click()
+    await expect(page.getByText(order.order_code)).toBeVisible()
+  })
+
+  test('token yang ditolak server dihapus dan pengguna diminta masuk', async ({ page }) => {
+    await openAs(page, 'customer', { '/me': { status: 401, json: { message: 'Unauthenticated.' } } })
+    await page.goto('/orders')
+    await expect(page).toHaveURL('/login')
+    expect(await token(page)).toBeNull()
+  })
+})
+
+test.describe('Zona waktu perangkat di luar WIB', () => {
+  test.use({ timezoneId: 'Asia/Jayapura' })
+
+  test('jadwal tidak bergeser saat admin menyimpan konser tanpa mengubah waktu', async ({ page }) => {
+    let saved
+    await openAs(page, 'admin', {
+      '/admin/events': { data: [show] },
+      '/admin/events/7': (request) => {
+        if (request.method() === 'POST') saved = request.postData()
+        return { data: show }
+      },
+    })
+    await page.goto('/admin/events/7/edit')
+    await expect(page.getByLabel('Waktu mulai (WIB)')).toHaveValue('2027-02-06T19:30')
+    await page.getByRole('button', { name: 'Simpan Perubahan' }).click()
+    await expect(page.locator('tbody tr')).toContainText('6 Feb 2027, 19.30 WIB')
+    expect(saved).toContain('2027-02-06T19:30')
+  })
+})
+
+test.describe('Scan check-in', () => {
+  test('kamera memakai konser yang sedang dipilih, termasuk setelah pilihan diganti', async ({ page }) => {
+    const near = { ...show, id: 8, title: 'Konser Terdekat', start_at: new Date(Date.now() + 3600000).toISOString() }
+    const draft = { ...near, id: 9, title: 'Draf Tanpa Penjualan', status: 'draft', tickets_sold: 0 }
+    const sent = []
+    await openAs(page, 'admin', {
+      '/admin/events': { data: [show, draft, near] },
+      '/admin/checkin': (request) => {
+        sent.push(request.postDataJSON())
+        return { status: 422, json: { message: 'Tiket ini untuk konser lain: Konser Uji.' } }
+      },
+    })
+    // Pengganti kamera: tes memanggil fungsi pembaca QR secara langsung
+    await page.route(/\/deps\/html5-qrcode\.js/, (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: `export class Html5Qrcode {
+        async start(camera, config, onScan) { window.scan = onScan; this.isScanning = true }
+        async stop() { this.isScanning = false }
+        clear() {}
+      }`,
+    }))
+    await page.goto('/admin/scanner')
+    const gate = page.getByLabel('Konser yang dijaga')
+    await expect(gate).toHaveValue('8')
+    await expect(gate.locator('option')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Nyalakan Kamera' }).click()
+    await expect(page.getByRole('button', { name: 'Matikan Kamera' })).toBeVisible()
+
+    await gate.selectOption('7')
+    await expect(page).toHaveURL(/event_id=7$/)
+    await page.evaluate(() => window.scan('TKT-UJI'))
+    await expect(page.getByRole('status')).toContainText('Tiket ini untuk konser lain')
+    expect(sent).toEqual([{ code: 'TKT-UJI', event_id: '7' }])
+
+    await page.reload()
+    await expect(gate).toHaveValue('7')
+
+    // Konser di URL yang tidak ada di daftar tidak boleh ikut terkirim
+    await page.goto('/admin/scanner?event_id=999')
+    await expect(gate).toHaveValue('8')
+    await page.locator('#code').fill('TKT-UJI')
+    await page.getByRole('button', { name: 'Cek', exact: true }).click()
+    await expect.poll(() => sent.at(-1)).toEqual({ code: 'TKT-UJI', event_id: '8' })
+  })
+})
+
+test.describe('Penjualan dan pengembalian dana', () => {
+  test('konser yang sudah dimulai tidak bisa dibeli', async ({ page }) => {
+    await openAs(page, 'customer', { '/events/konser-uji': { data: { ...show, on_sale: false } } })
+    await page.goto('/events/konser-uji')
+    await expect(page.getByText('Penjualan tiket sudah ditutup.')).toBeVisible()
+    await expect(page.locator('aside button')).toHaveCount(0)
+  })
+
+  test('pelanggan melihat pesanan yang dananya dikembalikan', async ({ page }) => {
+    const refunded = { ...order, status: 'refunded' }
+    await openAs(page, 'customer', { '/orders/SIMULASI-01': { data: refunded }, '/orders': { data: [refunded] } })
+    await page.goto('/orders/SIMULASI-01')
+    await expect(page.getByRole('heading', { name: 'Dana Dikembalikan' })).toBeVisible()
+    await page.goto('/orders')
+    await expect(page.locator('main a.card')).toContainText('Dana Dikembalikan')
+  })
+
+  test('admin diberi tahu tentang pembayaran yang perlu direfund', async ({ page }) => {
+    const statuses = []
+    await page.setViewportSize({ width: 360, height: 800 })
+    await openAs(page, 'admin', {
+      '/admin/orders': (request) => {
+        statuses.push(new URL(request.url()).searchParams.get('status'))
+        return {
+          data: [{ ...order, needs_refund: true }],
+          meta: { from: 1, to: 1, total: 1, current_page: 1, last_page: 1 },
+        }
+      },
+    })
+    await page.goto('/admin')
+    await expect(page.getByRole('alert')).toContainText('1 pembayaran diterima setelah ordernya ditutup')
+    await page.getByRole('alert').getByRole('link', { name: 'Lihat transaksi' }).click()
+    await page.getByRole('button', { name: 'Perlu refund' }).click()
+    await expect(page.locator('tbody tr')).toContainText('Perlu Refund')
+    await expect.poll(() => statuses.at(-1)).toBe('needs_refund')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  })
+})

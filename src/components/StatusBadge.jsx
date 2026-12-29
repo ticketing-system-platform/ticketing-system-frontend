@@ -4,6 +4,8 @@ const statuses = {
   paid: { label: 'Lunas', className: 'text-positive' },
   expired: { label: 'Kedaluwarsa', className: 'text-muted' },
   failed: { label: 'Gagal', className: 'text-negative' },
+  refunded: { label: 'Dana Dikembalikan', className: 'text-muted' },
+  needs_refund: { label: 'Perlu Refund', className: 'text-negative' },
   published: { label: 'Tayang', className: 'text-positive' },
   draft: { label: 'Draft', className: 'text-muted' },
 }

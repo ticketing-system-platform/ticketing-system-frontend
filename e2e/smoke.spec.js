@@ -3,6 +3,7 @@ import { chromium, expect, test } from '@playwright/test'
 import {
   artisan,
   chooseBcaVa,
+  chooseGate,
   login,
   logout,
   payBcaVaInSimulator,
@@ -301,7 +302,8 @@ test.describe('Admin', () => {
 
     await page.locator('#title').fill(eventTitle)
     await page.locator('#venue').fill('Taman Budaya, Yogyakarta')
-    await page.locator('#start_at').fill('2026-12-20T19:00')
+    // Konser yang sudah lewat tidak tampil di halaman publik
+    await page.locator('#start_at').fill(`${new Date().getFullYear() + 1}-12-20T19:00`)
     await page.locator('#description').fill('Konser akustik santai hasil smoke test.')
     await page.locator('input[type=file]').setInputFiles({
       name: 'banner.jpg',
@@ -412,6 +414,7 @@ test.describe('Admin', () => {
     try {
       await login(page, 'admin@tiket.test', adminPassword)
       await page.getByRole('link', { name: 'Scan Check-in' }).click()
+      await chooseGate(page, 'Mahakarya Keroncong Nusantara')
       await page.getByRole('button', { name: 'Nyalakan Kamera' }).click()
       await expect(page.getByRole('button', { name: 'Matikan Kamera' })).toBeVisible()
 
@@ -428,6 +431,7 @@ test.describe('Admin', () => {
 
   test('check-in manual: berhasil, sudah dipakai, dan tidak ditemukan', async ({ page }) => {
     await page.getByRole('link', { name: 'Scan Check-in' }).click()
+    await chooseGate(page, 'Mahakarya Keroncong Nusantara')
     const input = page.locator('#code')
     const check = page.getByRole('button', { name: 'Cek' })
     const cooldown = () => page.waitForTimeout(2600) // scanner menolak scan < 2,5 detik

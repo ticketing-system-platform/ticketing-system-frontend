@@ -17,7 +17,7 @@ export function formatDateTime(iso) {
   return schedule.format(new Date(iso)) + ' WIB'
 }
 
-// "2026-10-28T12:00:00Z" -> "28 Okt 2026, 19.00"
+// "2026-10-28T12:00:00Z" -> "28 Okt 2026, 19.00 WIB"
 export function formatShortDateTime(iso) {
   return new Intl.DateTimeFormat('id-ID', {
     day: 'numeric',
@@ -25,14 +25,14 @@ export function formatShortDateTime(iso) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(iso))
+    timeZone: 'Asia/Jakarta',
+  }).format(new Date(iso)) + ' WIB'
 }
 
-// Nilai untuk <input type="datetime-local">, contoh: "2026-10-28T19:00"
+// Nilai untuk <input type="datetime-local">, contoh: "2026-10-28T19:00".
+// Backend membaca isian ini sebagai WIB, jadi zona perangkat admin tidak boleh dipakai.
 export function toDateTimeLocal(iso) {
-  const date = new Date(iso)
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}`
+  return new Intl.DateTimeFormat('sv-SE', {
+    dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Jakarta',
+  }).format(new Date(iso)).replace(' ', 'T')
 }

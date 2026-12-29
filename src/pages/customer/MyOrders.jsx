@@ -51,7 +51,7 @@ export default function MyOrders() {
     <BookingList
       title="Pesanan"
       endpoint="/orders"
-      filters={{ pending: 'Menunggu', paid: 'Lunas', expired: 'Kedaluwarsa', failed: 'Gagal' }}
+      filters={{ pending: 'Menunggu', paid: 'Lunas', expired: 'Kedaluwarsa', failed: 'Gagal', refunded: 'Dikembalikan' }}
       statusOf={(order) => order.status}
       empty={{
         icon: Receipt,
