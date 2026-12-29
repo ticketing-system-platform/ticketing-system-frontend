@@ -94,6 +94,28 @@ test.describe('Zona waktu perangkat di luar WIB', () => {
   })
 })
 
+test('harga tiket Rp0 tidak bisa disimpan', async ({ page }) => {
+  const saved = []
+  await openAs(page, 'admin', {
+    '/admin/events': { data: [show] },
+    '/admin/ticket-types': (request) => {
+      if (request.method() === 'POST') saved.push(request.postDataJSON())
+      return { data: [] }
+    },
+  })
+  await page.goto('/admin/ticket-types?event_id=7')
+  await page.locator('#name').fill('Reguler')
+  await page.locator('#quota').fill('10')
+  await page.locator('#price').fill('0')
+  const add = page.getByRole('button', { name: 'Tambah' })
+  await add.click()
+  expect(await page.locator('#price').evaluate((input) => input.validity.rangeUnderflow)).toBe(true)
+  await page.locator('#price').fill('50000')
+  await add.click()
+  await expect(page.getByText('Jenis tiket berhasil ditambahkan.')).toBeVisible()
+  expect(saved).toEqual([{ name: 'Reguler', price: '50000', quota: '10', event_id: '7' }])
+})
+
 test.describe('Scan check-in', () => {
   test('kamera memakai konser yang sedang dipilih, termasuk setelah pilihan diganti', async ({ page }) => {
     const near = { ...show, id: 8, title: 'Konser Terdekat', start_at: new Date(Date.now() + 3600000).toISOString() }

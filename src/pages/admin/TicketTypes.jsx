@@ -150,7 +150,7 @@ export default function TicketTypes() {
             <input
               id="price"
               type="number"
-              min="0"
+              min="1"
               value={form.price}
               onChange={(e) => setForm({ ...form, price: e.target.value })}
               className={`input ${errors.price ? 'input-error' : ''}`}
