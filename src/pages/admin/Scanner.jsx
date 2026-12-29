@@ -13,6 +13,9 @@ const resultStyles = {
   error: { box: 'border-negative/35 bg-negative/10', text: 'text-negative', Icon: CircleX },
 }
 
+// Tiket dianggap masih di depan kamera jika terbaca lagi dalam waktu ini (milidetik)
+const STILL_VISIBLE = 1500
+
 // Konser dengan jadwal terdekat dari sekarang menjadi pilihan awal
 function byNearest(events) {
   const distance = (event) => Math.abs(Date.parse(event.start_at) - Date.now())
@@ -24,6 +27,7 @@ function byNearest(events) {
 export default function Scanner() {
   const scannerRef = useRef(null) // instance Html5Qrcode
   const busyRef = useRef(false) // cegah 1 QR terkirim berkali-kali
+  const seenRef = useRef(null) // tiket terakhir dari kamera: { code, at }
   const [cameraOn, setCameraOn] = useState(false)
   const [cameraError, setCameraError] = useState('')
   const [manualCode, setManualCode] = useState('')
@@ -57,8 +61,23 @@ export default function Scanner() {
 
   function selectEvent(e) {
     eventIdRef.current = e.target.value // langsung berlaku untuk pindaian berikutnya
+    seenRef.current = null
     setSearchParams({ event_id: e.target.value }, { replace: true })
     setResult(null)
+  }
+
+  // Kamera membaca QR yang sama berkali-kali per detik. Selama masih terlihat, tiket tidak
+  // diperiksa ulang supaya "berhasil" tidak tertimpa "sudah dipakai". Setelah hilang sejenak,
+  // tiket diperiksa lagi, sehingga salinan QR milik orang berikutnya tetap ditolak.
+  function handleScan(code) {
+    const now = Date.now()
+    if (seenRef.current?.code === code && now - seenRef.current.at < STILL_VISIBLE) {
+      seenRef.current.at = now
+      return
+    }
+    if (busyRef.current) return
+    seenRef.current = { code, at: now }
+    checkin(code)
   }
 
   // Kirim kode tiket ke backend
@@ -71,6 +90,8 @@ export default function Scanner() {
       showResult({ type: 'success', message: res.data.message, ticket: res.data.data, code })
     } catch (error) {
       const data = error.response?.data
+      // Server belum memutuskan apa pun, jadi kamera boleh mencoba tiket ini lagi
+      if (!(error.response?.status < 500)) seenRef.current = null
       showResult({
         // 422 + data tiket = tiket sudah pernah dipakai
         type: data?.data ? 'used' : 'error',
@@ -103,7 +124,7 @@ export default function Scanner() {
             return { width: side, height: side }
           },
         },
-        (decodedText) => checkin(decodedText), // dipanggil saat QR terbaca
+        handleScan, // dipanggil setiap kali QR terbaca
         () => {}, // dipanggil tiap frame yang tidak berisi QR, diabaikan
       )
       setCameraOn(true)

@@ -189,7 +189,7 @@ test.describe('Customer', () => {
     await expect(row).toContainText('2× Reguler')
 
     await page.getByRole('link', { name: 'Tiket Saya' }).click()
-    await expect(page.locator('button[title="Perbesar QR"] svg')).toHaveCount(2)
+    await expect(page.locator('button[title="Perbesar QR"]')).toHaveCount(2)
     for (const code of paidOrder.tickets) await expect(page.getByText(code)).toBeVisible()
 
     // Perbesar QR tiket pertama

@@ -34,6 +34,18 @@ async function openAs(page, role, responses = {}) {
   })
 }
 
+// Pengganti kamera: tes memanggil fungsi pembaca QR secara langsung lewat window.scan
+async function fakeCamera(page) {
+  await page.route(/\/deps\/html5-qrcode\.js/, (route) => route.fulfill({
+    contentType: 'application/javascript',
+    body: `export class Html5Qrcode {
+      async start(camera, config, onScan) { window.scan = onScan; this.isScanning = true }
+      async stop() { this.isScanning = false }
+      clear() {}
+    }`,
+  }))
+}
+
 const token = (page) => page.evaluate(() => localStorage.getItem('token'))
 
 test.describe('Sesi masuk', () => {
@@ -94,15 +106,7 @@ test.describe('Scan check-in', () => {
         return { status: 422, json: { message: 'Tiket ini untuk konser lain: Konser Uji.' } }
       },
     })
-    // Pengganti kamera: tes memanggil fungsi pembaca QR secara langsung
-    await page.route(/\/deps\/html5-qrcode\.js/, (route) => route.fulfill({
-      contentType: 'application/javascript',
-      body: `export class Html5Qrcode {
-        async start(camera, config, onScan) { window.scan = onScan; this.isScanning = true }
-        async stop() { this.isScanning = false }
-        clear() {}
-      }`,
-    }))
+    await fakeCamera(page)
     await page.goto('/admin/scanner')
     const gate = page.getByLabel('Konser yang dijaga')
     await expect(gate).toHaveValue('8')
@@ -129,6 +133,60 @@ test.describe('Scan check-in', () => {
     await page.locator('#code').fill('TKT-UJI')
     await page.getByRole('button', { name: 'Cek', exact: true }).click()
     await expect.poll(() => sent.at(-1)).toEqual({ code: 'TKT-UJI', event_id: '8' })
+  })
+
+  test('tiket yang masih di depan kamera tidak diperiksa ulang', async ({ page }) => {
+    const sent = []
+    let online = true
+    await openAs(page, 'admin', {
+      '/admin/events': { data: [show] },
+      '/admin/checkin': (request) => {
+        const { code } = request.postDataJSON()
+        const used = sent.includes(code)
+        sent.push(code)
+        if (!online) return { status: 503, json: {} }
+        const ticket = { code, checked_in_at: show.start_at, event: show, holder_name: 'Uji', ticket_type: 'Reguler' }
+        return used
+          ? { status: 422, json: { message: 'Tiket sudah dipakai.', data: ticket } }
+          : { data: ticket, message: 'Check-in berhasil.' }
+      },
+    })
+    await fakeCamera(page)
+    await page.clock.install()
+    await page.goto('/admin/scanner')
+    await page.getByRole('button', { name: 'Nyalakan Kamera' }).click()
+    await expect(page.getByRole('button', { name: 'Matikan Kamera' })).toBeVisible()
+    const result = page.getByRole('status')
+    const hold = async (code, seconds) => {
+      for (let step = 0; step < seconds * 2; step++) {
+        await page.evaluate((value) => window.scan(value), code)
+        await page.clock.runFor(500)
+      }
+    }
+
+    // Tetap di depan kamera lebih lama dari jeda antar-pindaian
+    await hold('TKT-A', 6)
+    await expect(result).toContainText('Check-in berhasil.')
+    expect(sent).toEqual(['TKT-A'])
+
+    // Tiket lain langsung diperiksa
+    await hold('TKT-B', 1)
+    await expect.poll(() => sent).toEqual(['TKT-A', 'TKT-B'])
+
+    // Salinan QR yang datang setelah tiketnya hilang dari kamera tetap ditolak
+    await page.clock.runFor(3000)
+    await hold('TKT-B', 1)
+    await expect(result).toContainText('Tiket sudah dipakai.')
+    expect(sent).toEqual(['TKT-A', 'TKT-B', 'TKT-B'])
+
+    // Jika server gagal menjawab, tiket yang sama dicoba lagi tanpa perlu dijauhkan
+    online = false
+    await page.clock.runFor(3000)
+    await hold('TKT-C', 1)
+    await expect(result).toContainText('Gagal menghubungi server.')
+    online = true
+    await hold('TKT-C', 4)
+    expect(sent.filter((code) => code === 'TKT-C').length).toBeGreaterThan(1)
   })
 })
 
