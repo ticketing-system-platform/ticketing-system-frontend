@@ -58,6 +58,27 @@ export function AuthProvider({ children }) {
     setUser(data.data)
   }
 
+  // Server mengeluarkan semua perangkat, termasuk browser ini
+  async function resetPassword(form) {
+    const res = await api.post('/reset-password', form)
+    localStorage.removeItem('token')
+    setUser(null)
+    return res.data.message
+  }
+
+  async function verifyEmail(id, hash, search) {
+    const res = await api.post(`/email/verify/${id}/${hash}${search}`)
+    // Tautan bisa milik akun lain yang tidak sedang masuk di browser ini
+    setUser((current) => (String(current?.id) === id ? { ...current, email_verified: true } : current))
+    return res.data.message
+  }
+
+  async function resendVerification() {
+    const { data } = await api.post('/email/verification-notification')
+    if (data.email_verified) setUser((current) => ({ ...current, email_verified: true }))
+    return data.message
+  }
+
   async function logout() {
     try {
       await api.post('/logout')
@@ -70,7 +91,12 @@ export function AuthProvider({ children }) {
   // React 19: context bisa langsung dipakai sebagai provider
   // (versi lama: <AuthContext.Provider value={...}>)
   return (
-    <AuthContext value={{ user, loading, sessionError, retrySession, login, register, updateProfile, logout }}>
+    <AuthContext
+      value={{
+        user, loading, sessionError, retrySession, login, register, updateProfile, logout,
+        resetPassword, verifyEmail, resendVerification,
+      }}
+    >
       {children}
     </AuthContext>
   )

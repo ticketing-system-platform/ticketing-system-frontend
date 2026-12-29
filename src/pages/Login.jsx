@@ -83,7 +83,7 @@ export default function Login() {
         onPointerDownCapture={() => setEditing(true)}
         className="space-y-4"
       >
-        {message && <Alert type="error">{message}</Alert>}
+        {message ? <Alert type="error">{message}</Alert> : <Alert type="success">{state?.notice}</Alert>}
 
         <AuthField
           label="Email"
@@ -108,6 +108,9 @@ export default function Login() {
           placeholder="••••••••"
           required
         />
+        <p className="text-right text-sm">
+          <Link to="/lupa-kata-sandi" state={{ email: form.email }} className="text-link">Lupa kata sandi?</Link>
+        </p>
 
         <button type="submit" disabled={submitting} className="btn btn-primary mt-1 min-h-12 w-full rounded-full">
           Masuk {submitting ? <Spinner /> : <ArrowRight className="size-4" />}

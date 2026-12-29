@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import EmptyState from './EmptyState'
 import PageLoader from './Loading'
+import VerifyEmailNotice from './VerifyEmailNotice'
 
 /**
  * Pembungkus route yang wajib login.
@@ -41,5 +42,10 @@ export default function ProtectedRoute({ role }) {
   }
 
   // Outlet = tempat halaman anak (child route) ditampilkan
-  return <Outlet context={context} />
+  return (
+    <>
+      {!role && <VerifyEmailNotice />}
+      <Outlet context={context} />
+    </>
+  )
 }

@@ -10,6 +10,9 @@ import Home from './pages/Home'
 const EventDetail = lazy(() => import('./pages/EventDetail'))
 const Login = lazy(() => import('./pages/Login'))
 const Register = lazy(() => import('./pages/Register'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Concierge = lazy(() => import('./pages/Concierge'))
 const Profile = lazy(() => import('./pages/customer/Profile'))
@@ -36,6 +39,9 @@ export default function App() {
           <Route path="/asisten" element={<Concierge />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/lupa-kata-sandi" element={<ForgotPassword />} />
+          <Route path="/reset-kata-sandi" element={<ResetPassword />} />
+          <Route path="/verifikasi-email/:id/:hash" element={<VerifyEmail />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<Profile />} />
           </Route>
