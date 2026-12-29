@@ -87,7 +87,7 @@ export default function Profile() {
               <div key={event.id} className="mt-5 flex items-center gap-3 border-t border-rule pt-5">
                 <Link to={'/events/' + event.slug} className="group flex min-w-0 flex-1 items-center gap-3">
                   <div className="size-16 shrink-0 overflow-hidden rounded-control">
-                    <EventBanner event={event} alt="" />
+                    <EventBanner event={event} small alt="" loading="lazy" />
                   </div>
                   <div className="min-w-0 wrap-anywhere">
                     <h3 className="font-ui text-sm font-bold group-hover:text-accent">{event.title}</h3>

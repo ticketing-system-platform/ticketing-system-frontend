@@ -84,7 +84,7 @@ export default function Events() {
                   <td data-label="Event" className="px-5 py-3">
                     <div className="flex items-center gap-3">
                       <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-subtle">
-                        <EventBanner event={event} alt="" />
+                        <EventBanner event={event} small alt="" loading="lazy" />
                       </div>
                       <div className="min-w-0">
                         <p className="wrap-anywhere font-medium text-ink">{event.title}</p>

@@ -18,6 +18,7 @@ function OrderRow({ order }) {
       <div className="h-32 w-full shrink-0 overflow-hidden sm:relative sm:h-auto sm:w-40 sm:self-stretch lg:w-56">
         <EventBanner
           event={order.items[0].ticket_type.event}
+          small
           loading="lazy"
           alt=""
           className="object-[center_24%] transition-transform duration-500 motion-safe:group-hover:scale-105 sm:absolute sm:inset-0"

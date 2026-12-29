@@ -3,17 +3,20 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { formatDateTime, formatRupiah } from '../lib/format'
 
-export function EventBanner({ event, className = '', loading = 'eager', alt = event.title }) {
-  const [failedUrl, setFailedUrl] = useState(null)
+// small = foto 800 piksel untuk kartu. Jika tidak ada atau gagal dimuat, foto asli dipakai.
+export function EventBanner({ event, className = '', loading = 'eager', alt = event.title, small }) {
+  const [failedUrls, setFailedUrls] = useState([])
+  const url = [small && event.banner_thumb_url, event.banner_url]
+    .find((candidate) => candidate && !failedUrls.includes(candidate))
 
-  if (event.banner_url && event.banner_url !== failedUrl) {
+  if (url) {
     return (
       <img
-        src={event.banner_url}
+        src={url}
         alt={alt}
         loading={loading}
         decoding="async"
-        onError={() => setFailedUrl(event.banner_url)}
+        onError={() => setFailedUrls((failed) => [...failed, url])}
         className={`h-full w-full object-cover ${className}`}
       />
     )
@@ -40,6 +43,7 @@ export default function EventCard({ event, genre, offer, priority }) {
       <div className="concert-art">
         <EventBanner
           event={event}
+          small
           alt=""
           loading={priority ? 'eager' : 'lazy'}
           className="object-top transition-transform duration-700 ease-concert motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"

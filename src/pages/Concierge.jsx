@@ -49,7 +49,7 @@ function Result({ event, ticket, reason, people }) {
   return (
     <article className="card flex flex-col overflow-hidden sm:flex-row">
       <div className="h-36 shrink-0 sm:relative sm:h-auto sm:w-2/5">
-        <EventBanner event={event} alt="" loading="lazy" className="object-[center_25%] sm:absolute sm:inset-0" />
+        <EventBanner event={event} small alt="" loading="lazy" className="object-[center_25%] sm:absolute sm:inset-0" />
       </div>
       <div className="min-w-0 flex-1 p-5">
         <p className="eyebrow">{reason}</p>

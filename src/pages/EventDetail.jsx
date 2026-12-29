@@ -8,6 +8,7 @@ import TicketPicker from '../components/TicketPicker'
 import { useAuth } from '../context/AuthContext'
 import api, { getErrorMessage } from '../lib/api'
 import { genreOf } from '../lib/concerts'
+import { cachedEvent } from '../lib/eventCache'
 import { formatDateTime } from '../lib/format'
 import '../concert-detail.css'
 
@@ -65,10 +66,13 @@ export default function EventDetail() {
     return () => controller.abort()
   }, [slug, attempt])
 
-  if (result?.slug !== slug) return <PageLoader text="Memuat detail konser..." />
+  // Tampilkan data dari katalog lebih dulu. Harga dan kuota tetap menunggu server.
+  const fresh = result?.slug === slug
+  const event = fresh ? result.event : cachedEvent(slug)
+  if (!fresh && !event) return <PageLoader text="Memuat detail konser..." />
 
-  const { event, missing } = result
   if (!event) {
+    const { missing } = result
     return (
       <div className="shell max-w-xl py-section">
         <EmptyState
@@ -116,7 +120,11 @@ export default function EventDetail() {
           <FavoriteButton event={event} />
         </header>
 
-        <TicketPicker key={event.id} event={event} />
+        {fresh ? <TicketPicker key={event.id} event={event} /> : (
+          <aside className="card ticket-picker" aria-busy="true">
+            <PageLoader text="Memuat harga dan sisa tiket..." />
+          </aside>
+        )}
 
         {event.description && (
           <section className="detail-notes" aria-labelledby="tentang-konser">
