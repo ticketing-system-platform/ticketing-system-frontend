@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { mockCatalog } from './helpers'
+
+test.beforeEach(({ page }) => mockCatalog(page))
 
 test.describe('Panggung konser otomatis', () => {
   test('foto, materi, jam, lokasi, dan pilihan tiket sesuai untuk semua konser', async ({ page }) => {

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { login } from './helpers'
+import { login, mockCatalog } from './helpers'
+
+test.beforeEach(({ page }) => mockCatalog(page))
 
 test.describe('Akses akun', () => {
   test('kata sandi dapat dilihat sementara dan setiap kolom tetap independen', async ({ page }) => {
@@ -102,7 +104,8 @@ test.describe('Pesanan pelanggan', () => {
       json: { data: { ...order, status: paid ? 'paid' : 'pending' } },
     }))
     await page.evaluate(() => { window.snap = { pay: () => { throw new Error('Uji gangguan Snap') } } })
-    await page.locator('.stage-cta').click()
+    // Panggung berganti otomatis, jadi konser dipilih dari katalog
+    await page.locator('#konser a[href="/events/midnight-jazz-royale"]').click()
     await page.getByRole('button', { name: 'Tambah tiket Reguler' }).click()
     const buy = page.getByRole('button', { name: 'Beli Tiket' })
     await buy.click()

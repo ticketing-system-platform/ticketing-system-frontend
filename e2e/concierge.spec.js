@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { login } from './helpers'
+import { login, mockCatalog } from './helpers'
+
+test.beforeEach(({ page }) => mockCatalog(page))
 
 test.describe('Asisten konser', () => {
   test('anggaran rombongan, tanggal WIB dan jumlah tiket mengikuti kategori yang tersedia', async ({ page }) => {

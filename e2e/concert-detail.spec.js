@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { ticketCard } from './helpers'
+import { concerts, mockCatalog, ticketCard } from './helpers'
+
+test.beforeEach(({ page }) => mockCatalog(page))
 
 const jazz = '/events/midnight-jazz-royale'
 
@@ -66,24 +68,16 @@ test.describe('Detail konser', () => {
   })
 
   test('harga dan sisa kuota diperiksa kembali setelah masuk', async ({ page }) => {
-    let updated = false
-    await page.route('**/api' + jazz, async (route) => {
-      if (!updated || route.request().method() !== 'GET') return route.continue()
-      const response = await route.fetch()
-      const json = await response.json()
-      const regular = json.data.ticket_types.find((type) => type.name === 'Reguler')
-      regular.remaining = 1
-      regular.price = 810000
-      json.data.ticket_types.find((type) => type.name === 'VIP').remaining = 0
-      await route.fulfill({ response, json })
-    })
     await page.goto(jazz)
     const add = page.getByRole('button', { name: 'Tambah tiket Reguler' })
     await add.click()
     await add.click()
     await page.getByRole('button', { name: 'Tambah tiket VIP', exact: true }).click()
     await page.getByRole('button', { name: 'Masuk untuk Membeli' }).click()
-    updated = true
+    const data = structuredClone(concerts.find((concert) => jazz.endsWith(concert.slug)))
+    Object.assign(data.ticket_types.find((type) => type.name === 'Reguler'), { price: 810000, remaining: 1 })
+    data.ticket_types.find((type) => type.name === 'VIP').remaining = 0
+    await page.route('**/api' + jazz, (route) => route.fulfill({ json: { data } }))
     await signIn(page)
     await expect(page.getByText(/Harga atau kuota berubah/)).toBeVisible()
     await expect(ticketCard(page, 'VIP')).toContainText('Habis')

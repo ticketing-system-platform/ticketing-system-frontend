@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { mockCatalog } from './helpers'
+
+test.beforeEach(({ page }) => mockCatalog(page))
 
 test.describe('Katalog konser', () => {
   test('genre, urutan harga, dan pencarian dapat dibagikan tanpa mengambil ulang daftar', async ({ page }) => {

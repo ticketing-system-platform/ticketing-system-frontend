@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { mockCatalog } from './helpers'
+
+test.beforeEach(({ page }) => mockCatalog(page))
 
 function stage(page) {
   return page.getByRole('region', { name: 'Konser pilihan' })

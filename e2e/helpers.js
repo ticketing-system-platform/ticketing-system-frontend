@@ -1,9 +1,26 @@
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect } from '@playwright/test'
 
 const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../backend')
+
+// 56 konser dari ConcertSeeder, sama seperti jawaban /api/events sebelum konser pertama dimulai
+export const concerts = JSON.parse(readFileSync(new URL('./fixtures/concerts.json', import.meta.url), 'utf8'))
+
+// Jawab daftar dan detail konser dari berkas di atas. Tanpa ini hasil tes berubah seiring waktu,
+// karena backend menyembunyikan konser yang sudah dimulai dan menutup penjualannya.
+export async function mockCatalog(page) {
+  await page.route(/\/api\/events(\/[^/?]+)?$/, (route) => {
+    const { origin, pathname } = new URL(route.request().url())
+    const slug = pathname.split('/api/events/')[1]
+    // Foto tetap diambil dari backend
+    const all = JSON.parse(JSON.stringify(concerts).replaceAll('"/images/', `"${origin}/images/`))
+    const data = slug ? all.find((concert) => concert.slug === slug) : all
+    return data ? route.fulfill({ json: { data } }) : route.fulfill({ status: 404, json: {} })
+  })
+}
 
 // Jalankan perintah artisan di folder backend, mis. artisan('midtrans:simulate', code, 'expire')
 export function artisan(...args) {

@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { mockCatalog } from './helpers'
+
+test.beforeEach(({ page }) => mockCatalog(page))
 
 test.describe('Sistem desain', () => {
   test('logo navbar dan monogram akun dapat membuka beranda lewat keyboard', async ({ page }) => {
