@@ -1,14 +1,19 @@
-import { MapPin, Ticket } from 'lucide-react'
-import { Link } from 'react-router'
-import { dateParts, formatRupiah, formatShortDateTime } from '../lib/format'
+import { ArrowUpRight, CalendarDays, MapPin, Ticket } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useLocation } from 'react-router'
+import { formatDateTime, formatRupiah } from '../lib/format'
 
-// Gambar banner event. Jika tidak ada banner, tampilkan gradasi.
-export function EventBanner({ event, className = '' }) {
-  if (event.banner_url) {
+export function EventBanner({ event, className = '', loading = 'eager', alt = event.title }) {
+  const [failedUrl, setFailedUrl] = useState(null)
+
+  if (event.banner_url && event.banner_url !== failedUrl) {
     return (
       <img
         src={event.banner_url}
-        alt={event.title}
+        alt={alt}
+        loading={loading}
+        decoding="async"
+        onError={() => setFailedUrl(event.banner_url)}
         className={`h-full w-full object-cover ${className}`}
       />
     )
@@ -16,52 +21,54 @@ export function EventBanner({ event, className = '' }) {
 
   return (
     <div
-      className={`flex h-full w-full items-center justify-center bg-linear-to-br from-indigo-500 via-violet-500 to-fuchsia-500 ${className}`}
+      aria-hidden="true"
+      className={`flex h-full w-full items-center justify-center bg-linear-to-br from-midnight via-slate-800 to-slate-600 ${className}`}
     >
       <Ticket className="size-12 text-white/70" />
     </div>
   )
 }
 
-export default function EventCard({ event }) {
-  const { day, month } = dateParts(event.start_at)
-  const soldOut = event.ticket_types?.every((type) => type.remaining === 0)
-
+export default function EventCard({ event, genre, offer, priority }) {
+  const { search } = useLocation()
   return (
     <Link
       to={`/events/${event.slug}`}
-      className="group card overflow-hidden transition hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-200"
+      state={{ catalogSearch: search }}
+      className="concert-card group card card-link"
     >
-      <div className="relative aspect-[2/1] overflow-hidden bg-slate-100">
-        <EventBanner event={event} className="transition duration-500 group-hover:scale-105" />
-
-        {/* Badge tanggal */}
-        <div className="absolute top-3 left-3 rounded-xl bg-white/95 px-3 py-1.5 text-center shadow-sm backdrop-blur">
-          <div className="text-lg leading-none font-bold text-slate-900">{day}</div>
-          <div className="text-[10px] font-semibold tracking-wider text-indigo-600">{month}</div>
-        </div>
-
-        {soldOut && (
-          <span className="absolute top-3 right-3 rounded-full bg-slate-900/80 px-3 py-1 text-xs font-semibold text-white">
-            Habis
-          </span>
-        )}
+      <div className="concert-art">
+        <EventBanner
+          event={event}
+          alt=""
+          loading={priority ? 'eager' : 'lazy'}
+          className="object-top transition-transform duration-700 ease-concert motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"
+        />
+        <span className="eyebrow">{genre}</span>
       </div>
 
-      <div className="p-5">
-        <p className="text-xs font-medium text-indigo-600">{formatShortDateTime(event.start_at)}</p>
-        <h3 className="mt-1 line-clamp-1 text-lg font-semibold text-slate-900 group-hover:text-indigo-600">
+      <div className="concert-info">
+        <h3 className="card-title text-pretty transition-colors group-hover:text-accent group-focus-visible:text-accent">
           {event.title}
         </h3>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
-          <MapPin className="size-4 shrink-0" />
-          <span className="line-clamp-1">{event.venue}</span>
-        </p>
-
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-          <span className="text-xs text-slate-500">Mulai dari</span>
-          <span className="font-semibold text-slate-900">
-            {event.min_price != null ? formatRupiah(event.min_price) : '-'}
+        <div className="concert-meta">
+          <CalendarDays />
+          <time dateTime={event.start_at}>{formatDateTime(event.start_at)}</time>
+          <MapPin />
+          <span>{event.venue}</span>
+        </div>
+        <div className="concert-footer">
+          <div>
+            <span className={offer.price === null ? 'text-warning' : 'text-muted'}>{offer.status}</span>
+            {offer.price !== null && (
+              <strong className="mt-0.5 block text-lg font-bold text-ink tabular-nums">
+                {formatRupiah(offer.price)}
+              </strong>
+            )}
+          </div>
+          <span className="concert-action">
+            {offer.price === null ? 'Lihat detail' : 'Pilih tiket'}
+            <ArrowUpRight className="size-[1.125rem]" />
           </span>
         </div>
       </div>

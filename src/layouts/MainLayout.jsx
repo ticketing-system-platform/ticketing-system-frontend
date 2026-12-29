@@ -1,22 +1,41 @@
-import { Outlet } from 'react-router'
+import { ArrowUp } from 'lucide-react'
+import { Suspense, useLayoutEffect } from 'react'
+import { Outlet, useLocation, useNavigationType } from 'react-router'
+import PageLoader from '../components/Loading'
 import Navbar from '../components/Navbar'
 
-const YEAR = new Date().getFullYear()
-
-// Layout untuk halaman publik & customer: navbar di atas, footer di bawah
 export default function MainLayout() {
+  const location = useLocation()
+  const navigation = useNavigationType()
+
+  useLayoutEffect(() => {
+    if (location.hash === '#konser') {
+      const catalog = document.getElementById('konser')
+      if (!catalog?.contains(document.activeElement)) catalog?.focus({ preventScroll: true })
+      catalog?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })
+    } else if (navigation !== 'POP') {
+      window.scrollTo(0, 0)
+    }
+  }, [location, navigation])
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
+    <div id="atas" className="concert-theme flex min-h-dvh flex-col bg-canvas text-ink">
+      <Navbar key={location.key} />
 
       <main className="flex-1">
-        <Outlet />
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:px-6">
-          <p>© {YEAR} TiketEvent. Final Project Bootcamp Fullstack.</p>
-          <p>Pembayaran diproses oleh Midtrans (Sandbox)</p>
+      <footer className="border-t border-rule">
+        <div className="shell flex flex-col items-center gap-3 py-6 text-center text-sm text-muted md:flex-row md:justify-between">
+          <p className="font-ui text-ink">© 2027 TiketEvent</p>
+          <a href="#atas" className="nav-link inline-flex gap-2">
+            Kembali ke atas <ArrowUp className="size-4 text-accent" />
+          </a>
         </div>
       </footer>
     </div>

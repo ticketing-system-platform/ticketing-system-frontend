@@ -7,9 +7,9 @@ import { formatShortDateTime } from '../../lib/format'
 
 // Tampilan hasil scan
 const resultStyles = {
-  success: { box: 'border-emerald-200 bg-emerald-50', text: 'text-emerald-800', Icon: CircleCheck },
-  used: { box: 'border-amber-200 bg-amber-50', text: 'text-amber-800', Icon: TriangleAlert },
-  error: { box: 'border-rose-200 bg-rose-50', text: 'text-rose-800', Icon: CircleX },
+  success: { box: 'border-positive/40 bg-positive/10', text: 'text-positive', Icon: CircleCheck },
+  used: { box: 'border-warning/40 bg-warning/10', text: 'text-warning', Icon: TriangleAlert },
+  error: { box: 'border-negative/35 bg-negative/10', text: 'text-negative', Icon: CircleX },
 }
 
 export default function Scanner() {
@@ -56,7 +56,13 @@ export default function Scanner() {
       scannerRef.current = scanner
       await scanner.start(
         { facingMode: 'environment' }, // kamera belakang (di HP)
-        { fps: 10, qrbox: { width: 240, height: 240 } },
+        {
+          fps: 10,
+          qrbox: (width, height) => {
+            const side = Math.min(240, Math.floor(Math.min(width, height) * 0.8))
+            return { width: side, height: side }
+          },
+        },
         (decodedText) => checkin(decodedText), // dipanggil saat QR terbaca
         () => {}, // dipanggil tiap frame yang tidak berisi QR, diabaikan
       )
@@ -100,13 +106,13 @@ export default function Scanner() {
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6 wrap-anywhere">
           {/* Area kamera */}
           <div className="card overflow-hidden">
-            <div className="relative aspect-square bg-slate-900">
+            <div className="relative aspect-[4/3] bg-midnight">
               <div id="reader" className="h-full w-full [&_video]:h-full! [&_video]:object-cover" />
               {!cameraOn && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-400">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-muted">
                   <CameraOff className="size-10" />
                   <p className="text-sm">Kamera belum aktif</p>
                 </div>
@@ -122,7 +128,7 @@ export default function Scanner() {
                   <Camera className="size-4" /> Nyalakan Kamera
                 </button>
               )}
-              {cameraError && <p className="mt-2 text-xs text-rose-600">{cameraError}</p>}
+              {cameraError && <p className="mt-2 text-xs text-negative">{cameraError}</p>}
             </div>
           </div>
 
@@ -131,13 +137,13 @@ export default function Scanner() {
             <label htmlFor="code" className="label flex items-center gap-2">
               <Keyboard className="size-4" /> Input kode manual
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 id="code"
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="TKT-XXXXXXXXXX"
-                className="input font-mono uppercase"
+                className="input min-w-0 flex-1 font-mono uppercase"
               />
               <button type="submit" className="btn btn-primary">
                 Cek
@@ -146,10 +152,10 @@ export default function Scanner() {
           </form>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6 wrap-anywhere">
           {/* Hasil scan terakhir */}
           {result ? (
-            <div className={`rounded-2xl border p-6 ${style.box}`}>
+            <div role="status" className={`rounded-2xl border p-5 motion-safe:animate-enter ${style.box}`}>
               <div className={`flex items-center gap-3 ${style.text}`}>
                 <ResultIcon className="size-8 shrink-0" />
                 <p className="text-lg font-bold">{result.message}</p>
@@ -157,35 +163,35 @@ export default function Scanner() {
               {result.ticket ? (
                 <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
                   <div className="col-span-2">
-                    <dt className="text-slate-500">Event</dt>
-                    <dd className="font-semibold text-slate-900">{result.ticket.event.title}</dd>
+                    <dt className="text-muted">Event</dt>
+                    <dd className="font-semibold text-ink">{result.ticket.event.title}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Pemegang tiket</dt>
-                    <dd className="font-semibold text-slate-900">{result.ticket.holder_name}</dd>
+                    <dt className="text-muted">Pemegang tiket</dt>
+                    <dd className="font-semibold text-ink">{result.ticket.holder_name}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Jenis tiket</dt>
-                    <dd className="font-semibold text-slate-900">{result.ticket.ticket_type}</dd>
+                    <dt className="text-muted">Jenis tiket</dt>
+                    <dd className="font-semibold text-ink">{result.ticket.ticket_type}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Kode</dt>
-                    <dd className="font-mono font-semibold text-slate-900">{result.ticket.code}</dd>
+                    <dt className="text-muted">Kode</dt>
+                    <dd className="font-mono font-semibold text-ink">{result.ticket.code}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Waktu check-in</dt>
-                    <dd className="font-semibold text-slate-900">
+                    <dt className="text-muted">Waktu check-in</dt>
+                    <dd className="font-semibold text-ink">
                       {formatShortDateTime(result.ticket.checked_in_at)}
                     </dd>
                   </div>
                 </dl>
               ) : (
-                <p className="mt-3 font-mono text-sm text-slate-600">Kode: {result.code}</p>
+                <p className="mt-3 font-mono text-sm text-muted">Kode: {result.code}</p>
               )}
             </div>
           ) : (
-            <div className="card flex flex-col items-center justify-center px-6 py-16 text-center text-slate-500">
-              <Camera className="mb-3 size-8 text-slate-400" />
+            <div className="card flex flex-col items-center justify-center px-6 py-16 text-center text-muted">
+              <Camera className="mb-3 size-8 text-muted" />
               <p className="text-sm">Hasil scan akan tampil di sini.</p>
             </div>
           )}
@@ -193,17 +199,17 @@ export default function Scanner() {
           {/* Riwayat scan sesi ini */}
           {history.length > 0 && (
             <div className="card">
-              <h2 className="border-b border-slate-100 px-5 py-3 text-sm font-semibold text-slate-900">
+              <h2 className="border-b border-rule px-5 py-3 text-sm font-semibold text-ink">
                 Riwayat scan
               </h2>
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-rule">
                 {history.map((item, index) => {
                   const { Icon, text } = resultStyles[item.type]
                   return (
                     <li key={index} className="flex items-center gap-3 px-5 py-2.5 text-sm">
                       <Icon className={`size-4 shrink-0 ${text}`} />
-                      <span className="font-mono text-slate-700">{item.code}</span>
-                      <span className="ml-auto text-xs text-slate-400">
+                      <span className="font-mono text-ink">{item.code}</span>
+                      <span className="ml-auto text-xs text-muted">
                         {item.time.toLocaleTimeString('id-ID')}
                       </span>
                     </li>

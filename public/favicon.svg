@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#4f46e5"/><path d="M7 11a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z" fill="#fff"/><path d="M18 10v12" stroke="#4f46e5" stroke-width="1.5" stroke-dasharray="2 2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>TiketEvent</title>
+  <path fill="#080f19" d="M6 0H26L32 6V26L26 32H6L0 26V6Z"/>
+  <path fill="#e7c58a" d="M16 1.5 18 4.5 16 8.5 14 4.5Z M7 4 11 5 13 9 9 8Z M25 4 21 5 19 9 23 8Z"/>
+  <path fill="#ffdfa3" d="M3 10H16L14 14H12V26H8V14H3Z M19 10H29V14H21V16H27V20H21V22H29V26H17V14Z"/>
+</svg>

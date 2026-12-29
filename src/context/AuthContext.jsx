@@ -33,6 +33,11 @@ export function AuthProvider({ children }) {
     return res.data.data
   }
 
+  async function updateProfile(changes) {
+    const { data } = await api.patch('/me', changes)
+    setUser(data.data)
+  }
+
   async function logout() {
     try {
       await api.post('/logout')
@@ -44,7 +49,7 @@ export function AuthProvider({ children }) {
 
   // React 19: context bisa langsung dipakai sebagai provider
   // (versi lama: <AuthContext.Provider value={...}>)
-  return <AuthContext value={{ user, loading, login, register, logout }}>{children}</AuthContext>
+  return <AuthContext value={{ user, loading, login, register, updateProfile, logout }}>{children}</AuthContext>
 }
 
 // Hook agar komponen cukup menulis: const { user } = useAuth()

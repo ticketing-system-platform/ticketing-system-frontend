@@ -1,44 +1,174 @@
 @import 'tailwindcss';
+@import './theme.css';
+@import './navigation.css';
+@import './concert-hero.css';
+@import './concert-catalog.css';
 
-/* Ganti font default Tailwind menjadi Inter (dimuat di index.html) */
-@theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  :where(a, button, input, select, textarea) {
+    scroll-margin-block: 6rem 1rem;
+  }
+
+  .concert-theme ::selection {
+    @apply bg-accent text-on-accent;
+  }
+
+  :where(button:enabled, select:enabled) {
+    cursor: pointer;
+  }
 }
 
-/*
-  Class komponen yang sering dipakai, supaya JSX tidak terlalu panjang.
-  Contoh pemakaian: <button className="btn btn-primary">Simpan</button>
-*/
 @layer components {
+  .shell {
+    @apply mx-auto w-full px-gutter;
+    max-width: calc(76rem + 2 * var(--spacing-gutter));
+  }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-ink;
+  }
+  .section-title, .card-title, .concert-theme .page-title {
+    @apply font-display text-balance text-ink;
+    overflow-wrap: anywhere;
+  }
+  .section-title, .concert-theme .page-title {
+    @apply text-heading font-medium tracking-[-0.02em];
+  }
+  .card-title {
+    @apply text-subheading font-semibold tracking-[-0.01em];
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-3 font-ui text-[0.6875rem] font-bold tracking-[0.17em] text-accent uppercase;
+  }
+  .eyebrow::before {
+    content: '';
+    @apply h-px w-9 shrink-0 bg-current;
+  }
+
+  @media (width < 48rem) {
+    .eyebrow {
+      @apply gap-2 text-[0.625rem] tracking-[0.1em];
+    }
+    .eyebrow::before {
+      @apply w-5;
+    }
+  }
+
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-control px-4 py-2.5 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-55;
+    font-family: var(--control-font);
+  }
+  .concert-theme .btn {
+    @apply min-h-11 min-w-11 font-bold;
+    transition-property: background-color, color, border-color, box-shadow, translate;
   }
   .btn-primary {
-    @apply bg-indigo-600 text-white shadow-sm hover:bg-indigo-700;
+    @apply bg-accent text-on-accent shadow-sm;
   }
   .btn-secondary {
-    @apply border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50;
+    @apply border border-rule bg-panel text-ink;
   }
   .btn-danger {
-    @apply bg-rose-600 text-white shadow-sm hover:bg-rose-700;
+    @apply bg-rose-600 text-white;
   }
   .btn-ghost {
-    @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+    @apply text-muted;
   }
+  .btn-icon {
+    @apply size-11 shrink-0 p-0;
+  }
+  .text-link {
+    @apply font-ui font-bold text-accent underline-offset-4 hover:underline;
+  }
+
   .card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm;
+    @apply min-w-0 rounded-panel border border-rule bg-panel;
+    box-shadow: var(--panel-shadow);
+  }
+  .card-link {
+    @apply transition duration-300 ease-concert;
+    transition-property: border-color, box-shadow, translate;
+  }
+  .card-link:focus-visible {
+    border-color: var(--accent);
   }
   .label {
-    @apply mb-1.5 block text-sm font-medium text-slate-700;
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+    font-family: var(--control-font);
   }
   .input {
-    @apply block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 focus:outline-none;
+    @apply block w-full rounded-control border bg-panel px-3.5 py-2.5 text-sm text-ink transition-colors;
+    border-color: var(--field-border);
   }
-  .input-error {
-    @apply border-rose-400 focus:border-rose-500 focus:ring-rose-500/15;
+  .concert-theme .input {
+    @apply min-h-12 bg-canvas text-base placeholder:text-muted sm:text-sm;
+  }
+  .input-error, .input[aria-invalid='true'] {
+    border-color: var(--negative);
+  }
+  .input:focus, .search-field:focus-within {
+    @apply border-accent outline-none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+  .search-field {
+    @apply flex items-center gap-2 rounded-panel border bg-panel/85 p-1.5 pl-4 text-muted backdrop-blur-md transition-colors;
+    border-color: var(--field-border);
+  }
+  .search-field input {
+    @apply min-w-0 flex-1 bg-transparent py-2 text-base text-ink outline-none placeholder:text-muted sm:text-sm;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .notice {
+    @apply flex items-start gap-3 rounded-control border px-4 py-3 text-sm;
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    border-color: color-mix(in srgb, currentColor 32%, transparent);
+  }
+
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+    .btn-secondary:hover:not(:disabled), .btn-ghost:hover:not(:disabled) {
+      @apply bg-subtle text-ink;
+    }
+    .btn-danger:hover:not(:disabled) {
+      @apply bg-rose-700;
+    }
+    .card-link:hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--rule));
+      box-shadow: 0 16px 32px #0003;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .concert-theme .btn:active:not(:disabled) {
+      translate: 0 1px;
+    }
+    @media (hover: hover) {
+      .card-link:hover {
+        translate: 0 -3px;
+      }
+    }
   }
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+/* Hentikan juga animasi bawaan seperti skeleton dan spinner. */
+@media (prefers-reduced-motion: reduce) {
+  #root *, #root *::before, #root *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

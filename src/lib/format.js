@@ -9,11 +9,12 @@ export function formatRupiah(value) {
   }).format(value ?? 0)
 }
 
-// "2026-10-28T12:00:00Z" -> "Rabu, 28 Oktober 2026 pukul 19.00"
+// "2026-10-28T12:00:00Z" -> "Rabu, 28 Oktober 2026 pukul 19.00 WIB"
 export function formatDateTime(iso) {
-  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeStyle: 'short' }).format(
-    new Date(iso),
-  )
+  const schedule = new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Jakarta',
+  })
+  return schedule.format(new Date(iso)) + ' WIB'
 }
 
 // "2026-10-28T12:00:00Z" -> "28 Okt 2026, 19.00"
@@ -25,15 +26,6 @@ export function formatShortDateTime(iso) {
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(iso))
-}
-
-// Untuk badge tanggal di kartu event: { day: "28", month: "OKT" }
-export function dateParts(iso) {
-  const date = new Date(iso)
-  return {
-    day: date.getDate(),
-    month: new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(date).toUpperCase(),
-  }
 }
 
 // Nilai untuk <input type="datetime-local">, contoh: "2026-10-28T19:00"

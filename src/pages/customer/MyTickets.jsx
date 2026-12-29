@@ -1,139 +1,123 @@
-import { CalendarDays, CircleCheck, MapPin, Ticket, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { CircleCheck, Maximize2, Ticket, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import QRCode from 'react-qr-code'
 import { Link } from 'react-router'
-import EmptyState from '../../components/EmptyState'
-import PageLoader from '../../components/Loading'
-import PageHeader from '../../components/PageHeader'
-import api from '../../lib/api'
-import { formatDateTime, formatShortDateTime } from '../../lib/format'
+import { BookingCover, ConcertFacts } from '../../components/Booking'
+import BookingList from '../../components/BookingList'
+import { formatShortDateTime } from '../../lib/format'
 
-// Kartu berbentuk tiket: info di kiri, QR code di kanan
 function TicketCard({ ticket, onShowQr }) {
   const used = Boolean(ticket.checked_in_at)
 
   return (
-    <div className={`card relative flex overflow-hidden ${used ? 'opacity-70' : ''}`}>
-      <div className="w-1.5 shrink-0 bg-linear-to-b from-indigo-500 to-violet-500" />
-
-      <div className="min-w-0 flex-1 p-5">
-        <span className="inline-flex rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
-          {ticket.ticket_type}
-        </span>
-        <h3 className="mt-2 truncate text-lg font-bold text-slate-900">{ticket.event.title}</h3>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
-          <CalendarDays className="size-4 shrink-0" />
-          <span className="truncate">{formatDateTime(ticket.event.start_at)}</span>
+    <article className="card flex flex-col overflow-hidden border-accent/25">
+      <BookingCover event={ticket.event}>
+        <span className="eyebrow">{ticket.ticket_type}</span>
+        <h2 className="card-title mt-2 text-3xl">{ticket.event.title}</h2>
+      </BookingCover>
+      <div className="flex-1 p-5 sm:p-6">
+        <ConcertFacts event={ticket.event} />
+        <p className="mt-4 text-sm wrap-anywhere text-muted">
+          Atas nama <strong className="font-medium text-ink">{ticket.holder_name}</strong>
         </p>
-        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-500">
-          <MapPin className="size-4 shrink-0" />
-          <span className="truncate">{ticket.event.venue}</span>
-        </p>
-
-        <div className="mt-4 text-xs">
-          {used ? (
-            <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-              <CircleCheck className="size-4" /> Check-in{' '}
-              {formatShortDateTime(ticket.checked_in_at)}
+      </div>
+      <div className="relative mx-3 border-t border-dashed border-accent/40">
+        <span className="absolute -top-3 -left-6 size-6 rounded-full bg-canvas" />
+        <span className="absolute -top-3 -right-6 size-6 rounded-full bg-canvas" />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+        {used ? (
+          <div>
+            <p className="flex items-center gap-2 text-sm font-medium text-positive">
+              <CircleCheck className="size-4 shrink-0" /> Check-in {formatShortDateTime(ticket.checked_in_at)}
+            </p>
+            <p className="mt-1 font-mono text-xs text-muted">{ticket.code}</p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            title="Perbesar QR"
+            aria-haspopup="dialog"
+            onClick={() => onShowQr(ticket)}
+            className="group flex flex-wrap items-center gap-4 rounded-control text-left"
+          >
+            <QRCode value={ticket.code} size={92} className="rounded-control bg-white p-3" />
+            <span>
+              <span className="inline-flex items-center gap-2 font-ui text-sm font-bold text-accent group-hover:underline">
+                <Maximize2 className="size-4" /> Perbesar QR
+              </span>
+              <span className="mt-1 block font-mono text-xs">{ticket.code}</span>
             </span>
-          ) : (
-            <span className="text-slate-500">Atas nama {ticket.holder_name}</span>
-          )}
-        </div>
+          </button>
+        )}
+        <Link to={'/orders/' + ticket.order_code} className="text-link inline-flex min-h-11 items-center text-xs">
+          Detail pesanan
+        </Link>
       </div>
-
-      {/* Garis sobekan tiket */}
-      <div className="relative border-l-2 border-dashed border-slate-200">
-        <span className="absolute -top-3 -left-[13px] size-6 rounded-full bg-slate-50" />
-        <span className="absolute -bottom-3 -left-[13px] size-6 rounded-full bg-slate-50" />
-      </div>
-
-      <button
-        onClick={() => onShowQr(ticket)}
-        className="flex shrink-0 flex-col items-center justify-center gap-2 p-4 transition hover:bg-slate-50"
-        title="Perbesar QR"
-      >
-        <QRCode value={ticket.code} size={88} />
-        <span className="font-mono text-[10px] text-slate-500">{ticket.code}</span>
-      </button>
-    </div>
+    </article>
   )
 }
 
-// Popup QR berukuran besar agar mudah di-scan petugas
 function QrModal({ ticket, onClose }) {
+  const dialog = useRef(null)
+  useEffect(() => {
+    dialog.current.showModal()
+  }, [])
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <dialog
+      ref={dialog}
+      aria-labelledby="qr-title"
+      className="qr-dialog fixed inset-0 m-auto max-h-[90dvh] w-[min(24rem,90vw)] rounded-panel border border-accent/35 bg-panel text-ink backdrop:bg-black/75 backdrop:backdrop-blur-sm"
+      onClose={onClose}
+      onClick={(e) => { if (e.target === dialog.current) dialog.current.close() }}
     >
-      <div
-        className="card relative w-full max-w-sm p-8 text-center"
-        onClick={(e) => e.stopPropagation()} // klik di dalam kartu tidak menutup popup
-      >
+      <div className="relative p-5 pt-12 text-center sm:p-8 sm:pt-12">
         <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-600"
+          type="button"
+          onClick={() => dialog.current.close()}
+          aria-label="Tutup kode QR"
+          className="btn btn-ghost btn-icon absolute top-2 right-2"
         >
           <X className="size-5" />
         </button>
-        <p className="text-sm font-semibold text-indigo-600">{ticket.ticket_type}</p>
-        <h3 className="mt-1 text-lg font-bold text-slate-900">{ticket.event.title}</h3>
-        <div className="mx-auto mt-6 w-fit rounded-2xl border border-slate-200 bg-white p-4">
-          <QRCode value={ticket.code} size={220} />
+        <p className="font-ui text-sm font-bold text-accent">{ticket.ticket_type}</p>
+        <h2 id="qr-title" className="card-title mt-1">{ticket.event.title}</h2>
+        <div className="mx-auto mt-5 w-fit max-w-full rounded-2xl bg-white p-8">
+          <QRCode value={ticket.code} size={224} className="h-auto max-w-full" />
         </div>
-        <p className="mt-4 font-mono text-lg font-semibold tracking-wider text-slate-900">
-          {ticket.code}
-        </p>
-        <p className="mt-2 text-xs text-slate-500">
-          Tunjukkan QR code ini kepada petugas di pintu masuk.
-        </p>
+        <p className="mt-4 font-mono text-lg font-semibold tracking-wider">{ticket.code}</p>
+        <p className="mt-2 text-sm text-balance text-muted">Tunjukkan kode ini kepada petugas di pintu masuk.</p>
       </div>
-    </div>
+    </dialog>
   )
 }
 
 export default function MyTickets() {
-  const [tickets, setTickets] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [activeTicket, setActiveTicket] = useState(null) // tiket yang QR-nya diperbesar
-
-  useEffect(() => {
-    api
-      .get('/my-tickets')
-      .then((res) => setTickets(res.data.data))
-      .finally(() => setLoading(false))
-  }, [])
-
-  if (loading) return <PageLoader />
+  const [activeTicket, setActiveTicket] = useState(null)
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <PageHeader
-        title="Tiket Saya"
-        description="Klik QR code untuk memperbesar saat check-in di lokasi acara."
-      />
-
-      {tickets.length === 0 ? (
-        <EmptyState
-          icon={Ticket}
-          title="Belum ada tiket"
-          description="Tiket muncul di sini setelah pembayaran berhasil."
-          action={
-            <Link to="/" className="btn btn-primary">
-              Cari Event
-            </Link>
-          }
-        />
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {tickets.map((ticket) => (
-            <TicketCard key={ticket.id} ticket={ticket} onShowQr={setActiveTicket} />
-          ))}
-        </div>
-      )}
-
+    <>
+      <BookingList
+        title="Tiket"
+        endpoint="/my-tickets"
+        filters={{ unused: 'Belum digunakan', used: 'Sudah check-in' }}
+        statusOf={(ticket) => ticket.checked_in_at ? 'used' : 'unused'}
+        empty={{
+          icon: Ticket,
+          title: 'Belum ada tiket',
+          description: 'E-tiket dan kode QR Anda akan tersedia di sini setelah pembayaran berhasil.',
+        }}
+      >
+        {(tickets) => (
+          <div className="grid gap-6 lg:grid-cols-2">
+            {tickets.map((ticket) => (
+              <TicketCard key={ticket.id} ticket={ticket} onShowQr={setActiveTicket} />
+            ))}
+          </div>
+        )}
+      </BookingList>
       {activeTicket && <QrModal ticket={activeTicket} onClose={() => setActiveTicket(null)} />}
-    </div>
+    </>
   )
 }

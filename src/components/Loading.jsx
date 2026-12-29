@@ -8,8 +8,8 @@ export function Spinner({ className = 'size-4' }) {
 // Loading satu halaman penuh
 export default function PageLoader({ text = 'Memuat data...' }) {
   return (
-    <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-slate-500">
-      <Spinner className="size-7 text-indigo-600" />
+    <div role="status" className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-muted">
+      <Spinner className="size-7 text-accent" />
       <p className="text-sm">{text}</p>
     </div>
   )

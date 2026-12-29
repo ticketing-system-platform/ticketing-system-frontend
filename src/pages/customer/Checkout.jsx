@@ -1,200 +1,159 @@
-import { CalendarDays, Check, Clock, MapPin, ShieldCheck, ShoppingBag } from 'lucide-react'
+import { ArrowRight, Check, Clock, Pencil, ShieldCheck, ShoppingBag, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import Alert from '../../components/Alert'
-import EmptyState from '../../components/EmptyState'
-import { EventBanner } from '../../components/EventCard'
+import { BookingCover, BookingEmpty, ConcertFacts } from '../../components/Booking'
 import { Spinner } from '../../components/Loading'
 import { useAuth } from '../../context/AuthContext'
 import api, { getErrorMessage } from '../../lib/api'
-import { formatDateTime, formatRupiah } from '../../lib/format'
+import { formatRupiah } from '../../lib/format'
 import { payWithSnap } from '../../lib/midtrans'
 
-// Indikator langkah: Pilih Tiket -> Pembayaran -> E-Tiket
 function Steps() {
-  const steps = ['Pilih Tiket', 'Pembayaran', 'E-Tiket']
   return (
-    <ol className="mb-8 flex items-center gap-2 text-sm">
-      {steps.map((step, index) => (
-        <li key={step} className="flex items-center gap-2">
-          <span
-            className={`flex size-7 items-center justify-center rounded-full text-xs font-bold ${
-              index === 0
-                ? 'bg-indigo-600 text-white'
-                : index === 1
-                  ? 'bg-indigo-100 text-indigo-700 ring-2 ring-indigo-600'
-                  : 'bg-slate-200 text-slate-500'
-            }`}
-          >
-            {index === 0 ? <Check className="size-4" /> : index + 1}
-          </span>
-          <span className={index === 1 ? 'font-semibold text-slate-900' : 'text-slate-500'}>
-            {step}
-          </span>
-          {index < steps.length - 1 && <span className="mx-1 h-px w-8 bg-slate-300 sm:w-12" />}
-        </li>
-      ))}
+    <ol className="booking-steps" aria-label="Tahapan pemesanan">
+      <li>
+        <span className="border-accent bg-accent text-on-accent"><Check className="size-4" /></span>
+        Pilih tiket
+      </li>
+      <li aria-current="step" className="text-accent">
+        <span className="border-accent bg-tint">2</span>
+        Pembayaran
+      </li>
+      <li><span>3</span>E-tiket</li>
     </ol>
   )
 }
 
 export default function Checkout() {
-  const { state } = useLocation() // data dari halaman Detail Event
+  const { state } = useLocation()
   const { user } = useAuth()
   const navigate = useNavigate()
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState('')
 
-  // Halaman di-refresh / dibuka langsung: data pilihan tiket hilang
-  if (!state?.items?.length) {
+  if (!state?.event || !state.items?.length) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16">
-        <EmptyState
+      <div className="booking">
+        <BookingEmpty
           icon={ShoppingBag}
           title="Belum ada tiket yang dipilih"
-          description="Pilih event dan jumlah tiket terlebih dahulu."
-          action={
-            <Link to="/" className="btn btn-primary">
-              Lihat Event
-            </Link>
-          }
+          description="Pilih konser dan kategori tiket untuk melanjutkan ke pembayaran."
         />
       </div>
     )
   }
 
-  const { event, items } = state
+  const { event, items, catalogSearch } = state
   const total = items.reduce((sum, item) => sum + item.ticketType.price * item.qty, 0)
+  const count = items.reduce((sum, item) => sum + item.qty, 0)
+  const ticketSelection = {
+    eventId: event.id,
+    items: items.map(({ ticketType, qty }) => ({ id: ticketType.id, price: ticketType.price, qty })),
+  }
 
   async function handlePay() {
+    if (processing) return
     setProcessing(true)
     setError('')
 
+    let order
     try {
-      // 1. Buat order di backend (kuota dikunci, Snap token dibuat)
-      const res = await api.post('/checkout', {
-        items: items.map((item) => ({ ticket_type_id: item.ticketType.id, qty: item.qty })),
+      const response = await api.post('/checkout', {
+        items: items.map(({ ticketType, qty }) => ({ ticket_type_id: ticketType.id, qty })),
       })
-      const order = res.data.data
+      order = response.data.data
+    } catch (err) {
+      setError(getErrorMessage(err))
+      setProcessing(false)
+      return
+    }
 
-      // 2. Buka popup Midtrans. Apa pun hasilnya, arahkan ke halaman status.
-      //    Status final tetap ditentukan webhook di backend.
-      const goToStatus = () => navigate(`/orders/${order.order_code}`, { replace: true })
+    // Setelah kuota dipesan, percobaan berikutnya harus menggunakan pesanan yang sama.
+    const statusPath = '/orders/' + order.order_code
+    const goToStatus = () => navigate(statusPath, { replace: true })
+    try {
       await payWithSnap(order.snap_token, {
         onSuccess: goToStatus,
         onPending: goToStatus,
         onError: goToStatus,
         onClose: goToStatus,
       })
-    } catch (err) {
-      setError(getErrorMessage(err)) // mis. "Sisa kuota tiket VIP tinggal 1."
-      setProcessing(false)
+    } catch {
+      navigate(statusPath, { replace: true, state: { snapUnavailable: true } })
     }
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <div className="booking">
       <Steps />
-
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-3">
-          {/* Ringkasan event */}
-          <section className="card overflow-hidden">
-            <div className="flex gap-4 p-5">
-              <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
-                <EventBanner event={event} />
-              </div>
-              <div className="min-w-0">
-                <h2 className="truncate text-lg font-bold text-slate-900">{event.title}</h2>
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
-                  <CalendarDays className="size-4" /> {formatDateTime(event.start_at)}
-                </p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-500">
-                  <MapPin className="size-4" /> {event.venue}
-                </p>
-              </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr] lg:gap-8">
+        <div className="card overflow-hidden">
+          <BookingCover event={event}>
+            <p className="eyebrow">Konser Anda</p>
+            <h1 className="section-title mt-2 text-4xl">{event.title}</h1>
+            <div className="mt-4"><ConcertFacts event={event} /></div>
+          </BookingCover>
+          <section className="p-5 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <h2 className="card-title">Tiket yang dipesan</h2>
+              {!processing && (
+                <Link
+                  to={'/events/' + event.slug}
+                  state={{ catalogSearch, ticketSelection }}
+                  replace
+                  className="text-link inline-flex min-h-11 items-center gap-2 text-sm"
+                >
+                  <Pencil className="size-3.5" /> Ubah tiket
+                </Link>
+              )}
             </div>
-
-            <div className="border-t border-slate-100 px-5 py-4">
-              <h3 className="text-sm font-semibold text-slate-900">Tiket yang dipesan</h3>
-              <ul className="mt-3 space-y-2">
-                {items.map(({ ticketType, qty }) => (
-                  <li key={ticketType.id} className="flex justify-between text-sm">
-                    <span className="text-slate-600">
-                      {ticketType.name}{' '}
-                      <span className="text-slate-400">
-                        × {qty} @ {formatRupiah(ticketType.price)}
-                      </span>
-                    </span>
-                    <span className="font-medium text-slate-900 tabular-nums">
-                      {formatRupiah(ticketType.price * qty)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ul className="mt-3 space-y-4">
+              {items.map(({ ticketType, qty }) => (
+                <li key={ticketType.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+                  <div className="min-w-0 wrap-anywhere">
+                    <p className="font-ui font-bold">{ticketType.name}</p>
+                    <p className="mt-1 text-xs text-muted">{qty} × {formatRupiah(ticketType.price)}</p>
+                  </div>
+                  <span className="font-semibold tabular-nums">{formatRupiah(ticketType.price * qty)}</span>
+                </li>
+              ))}
+            </ul>
           </section>
-
-          {/* Data pemesan */}
-          <section className="card p-5">
-            <h3 className="text-sm font-semibold text-slate-900">Data pemesan</h3>
-            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-slate-500">Nama</dt>
-                <dd className="font-medium text-slate-900">{user.name}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Email</dt>
-                <dd className="font-medium text-slate-900">{user.email}</dd>
-              </div>
-            </dl>
-            <p className="mt-3 text-xs text-slate-500">
-              E-tiket akan dikirim ke email di atas setelah pembayaran berhasil.
-            </p>
+          <section className="flex items-start gap-3 border-t border-dashed border-rule p-5 sm:px-7">
+            <UserRound className="mt-1 size-5 shrink-0 text-accent" />
+            <div className="min-w-0 space-y-1 text-sm wrap-anywhere">
+              <h2 className="text-xs text-muted">Data pemesan</h2>
+              <p className="font-semibold">{user.name}</p>
+              <p className="text-muted">{user.email}</p>
+            </div>
           </section>
         </div>
 
-        {/* Pembayaran */}
-        <aside className="lg:col-span-2">
-          <div className="card sticky top-24 p-5">
-            <h3 className="font-semibold text-slate-900">Ringkasan pembayaran</h3>
-
-            <div className="mt-4 flex items-center justify-between border-b border-slate-100 pb-4 text-sm">
-              <span className="text-slate-500">
-                {items.reduce((sum, item) => sum + item.qty, 0)} tiket
-              </span>
-              <span className="text-slate-900 tabular-nums">{formatRupiah(total)}</span>
-            </div>
-            <div className="mt-4 flex items-center justify-between">
-              <span className="font-semibold text-slate-900">Total bayar</span>
-              <span className="text-2xl font-bold text-indigo-600">{formatRupiah(total)}</span>
-            </div>
-
-            <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-              <Clock className="mt-0.5 size-4 shrink-0" />
-              Selesaikan pembayaran dalam 30 menit. Lewat dari itu, order otomatis dibatalkan.
-            </div>
-
-            {error && (
-              <div className="mt-4">
-                <Alert type="error">{error}</Alert>
-              </div>
-            )}
-
-            <button
-              onClick={handlePay}
-              disabled={processing}
-              className="btn btn-primary mt-5 w-full py-3"
-            >
-              {processing && <Spinner />}
-              {processing ? 'Memproses...' : 'Bayar Sekarang'}
-            </button>
-
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-slate-500">
-              <ShieldCheck className="size-4 text-emerald-600" />
-              Transfer Bank · GoPay · QRIS · Kartu Kredit
-            </p>
+        <aside className="card border-accent/35 p-5 sm:p-7 lg:sticky lg:top-(--nav-clearance)">
+          <h2 className="card-title">Ringkasan pembayaran</h2>
+          <div className="mt-5 flex flex-wrap justify-between gap-2 border-b border-rule pb-5 text-sm text-muted">
+            <span>{count} tiket</span><span className="tabular-nums">{formatRupiah(total)}</span>
           </div>
+          <div className="my-5 flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold">Total bayar</span>
+            <strong className="font-ui text-2xl font-extrabold text-accent tabular-nums">{formatRupiah(total)}</strong>
+          </div>
+          <p className="mb-5 flex gap-2.5 text-sm leading-relaxed text-muted">
+            <Clock className="mt-1 size-4 shrink-0 text-accent" />
+            Selesaikan pembayaran sebelum batas waktu yang tertera di pesanan.
+          </p>
+          {error && <div className="mb-4"><Alert type="error">{error}</Alert></div>}
+          <button
+            onClick={handlePay}
+            disabled={processing}
+            className="btn btn-primary min-h-12 w-full rounded-full"
+          >
+            {processing ? <><Spinner /> Memproses…</> : <>Bayar Sekarang <ArrowRight className="size-4" /></>}
+          </button>
+          <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-muted">
+            <ShieldCheck className="size-4 shrink-0 text-positive" /> Pembayaran melalui Midtrans
+          </p>
         </aside>
       </div>
     </div>

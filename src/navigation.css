@@ -1,0 +1,112 @@
+/* Bilah melayang di halaman publik dan pelanggan. */
+@layer components {
+  .concert-theme {
+    --nav-inset: clamp(0.75rem, 1.5vw, 1.25rem);
+    --nav-height: 4rem;
+    --nav-clearance: calc(var(--nav-inset) + var(--nav-height) + 1rem);
+    --nav-width: min(80rem, 100% - clamp(1.5rem, 6vw, 6rem));
+  }
+  .concert-theme :where(a, button, input, select, textarea, #konser) {
+    scroll-margin-top: var(--nav-clearance);
+  }
+  .site-header {
+    @apply sticky z-40 mx-auto font-ui;
+    top: var(--nav-inset);
+    margin-top: var(--nav-inset);
+    width: var(--nav-width);
+    height: var(--nav-height);
+  }
+
+  .site-nav, .nav-panel {
+    @apply border border-gold/25 bg-panel;
+    border-radius: 1.25rem;
+    box-shadow: 0 12px 36px #02081245, 0 2px 6px #0208122b;
+  }
+  .site-nav {
+    @apply relative grid h-full items-center bg-panel/95 px-2 backdrop-blur-md;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .nav-toggle {
+    @apply inline-flex min-h-11 min-w-11 items-center justify-center justify-self-start gap-3 rounded-control text-xs font-extrabold tracking-[0.14em] uppercase transition-colors hover:text-accent;
+  }
+  .nav-lines {
+    @apply relative block h-2.5 w-6;
+  }
+  .nav-lines::before, .nav-lines::after {
+    content: '';
+    @apply absolute left-0 h-0.5 w-full rounded-full bg-current transition-transform duration-300 ease-concert;
+  }
+  .nav-lines::before {
+    top: 0;
+  }
+  .nav-lines::after {
+    bottom: 0;
+  }
+  [aria-expanded='true'] .nav-lines::before {
+    transform: translateY(4px) rotate(45deg);
+  }
+  [aria-expanded='true'] .nav-lines::after {
+    transform: translateY(-4px) rotate(-45deg);
+  }
+  .nav-actions {
+    @apply flex min-w-0 items-center justify-end gap-2;
+  }
+  .nav-link {
+    @apply min-h-11 items-center font-ui text-sm font-semibold text-ink transition-colors hover:text-accent;
+  }
+  .nav-cta {
+    @apply inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-3 text-xs font-extrabold text-on-accent transition-colors;
+  }
+  .nav-cta:hover {
+    background: var(--accent-hover);
+  }
+  .nav-panel {
+    @apply absolute inset-x-0 top-full mt-2 overflow-y-auto overscroll-contain p-3 motion-safe:animate-enter;
+    max-height: calc(100dvh - var(--nav-clearance) - 0.5rem);
+  }
+  .site-header:has([aria-expanded='true'])::before {
+    content: '';
+    @apply fixed inset-0 -z-10 bg-black/40;
+  }
+  .nav-item {
+    @apply flex min-h-14 items-center gap-3 rounded-control bg-canvas/55 px-4 py-3 text-sm font-semibold transition-colors hover:bg-tint hover:text-accent;
+  }
+
+  @media (width >= 40rem) {
+    .concert-theme {
+      --nav-height: 5rem;
+    }
+    .site-nav {
+      @apply px-4;
+    }
+    .nav-toggle {
+      @apply px-3;
+    }
+    .nav-lines {
+      @apply w-7;
+    }
+    .nav-cta {
+      @apply min-h-12 px-5 text-sm;
+    }
+    .nav-actions {
+      @apply gap-4;
+    }
+    .nav-panel {
+      @apply p-5;
+    }
+    .nav-item {
+      @apply min-h-18 px-5 text-base;
+    }
+  }
+  @media (width >= 64rem) {
+    .nav-cta {
+      @apply px-7 text-base;
+    }
+    .nav-actions {
+      @apply gap-6;
+    }
+    .nav-link {
+      @apply text-[0.9375rem];
+    }
+  }
+}

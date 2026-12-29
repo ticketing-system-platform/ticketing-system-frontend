@@ -1,15 +1,15 @@
 import {
-  CalendarDays,
-  ExternalLink,
-  LayoutDashboard,
-  LogOut,
-  Receipt,
-  ScanLine,
-  Tags,
+  Bell, CalendarDays, ExternalLink, LayoutDashboard, LogOut, Menu,
+  PanelLeftClose, PanelLeftOpen, Receipt, ScanLine, Tags, X,
 } from 'lucide-react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
-import { Logo } from '../components/Navbar'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import Logo from '../components/Logo'
+import StatusBadge from '../components/StatusBadge'
 import { useAuth } from '../context/AuthContext'
+import api from '../lib/api'
+import { formatRupiah } from '../lib/format'
+import '../admin.css'
 
 const menu = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -19,16 +19,92 @@ const menu = [
   { to: '/admin/scanner', label: 'Scan Check-in', icon: ScanLine },
 ]
 
-const linkClass = ({ isActive }) =>
-  `flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-    isActive
-      ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200'
-      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-  }`
+function Activity({ stats, error }) {
+  const panel = useRef(null)
+
+  useEffect(() => {
+    function close(e) {
+      if (panel.current?.open && !panel.current.contains(e.target)) panel.current.open = false
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('focusin', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('focusin', close)
+    }
+  }, [])
+
+  return (
+    <details className="relative" ref={panel} onKeyDown={(e) => {
+      if (e.key === 'Escape') {
+        panel.current.open = false
+        panel.current.querySelector('summary').focus()
+      }
+    }}>
+      <summary aria-label="Aktivitas admin" className="admin-bell">
+        <Bell className="size-5" />
+        {stats?.pending_orders > 0 && <span className="rounded-full bg-accent px-1.5 text-xs text-on-accent">{stats.pending_orders}</span>}
+      </summary>
+      <div className="card absolute top-full right-0 z-30 mt-3 max-h-[75dvh] w-[min(21rem,90vw)] overflow-auto p-5 shadow-2xl">
+        <h2 className="card-title">Aktivitas terbaru</h2>
+        {error && <p role="alert" className="text-negative">Aktivitas gagal diperbarui.</p>}
+        {stats && (
+          <>
+            <p className="my-3 text-sm text-muted">{stats.pending_orders} menunggu pembayaran · {stats.tickets_checked_in} check-in</p>
+            {stats.recent_orders.map((order) => (
+              <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-rule py-3 text-xs">
+                <span>{order.order_code}<br />{formatRupiah(order.total)}</span>
+                <StatusBadge status={order.status} />
+              </div>
+            ))}
+            {!stats.recent_orders.length && <p className="text-sm text-muted">Belum ada transaksi.</p>}
+            <Link to="/admin/orders" className="text-link mt-4 block text-sm">Lihat transaksi</Link>
+          </>
+        )}
+      </div>
+    </details>
+  )
+}
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [small, setSmall] = useState(() => localStorage.getItem('admin-compact') === 'true')
+  const [open, setOpen] = useState(false)
+  const [stats, setStats] = useState(null)
+  const [error, setError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const toggle = useRef(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let timer
+    async function refresh() {
+      try {
+        if (document.hidden) return
+        const res = await api.get('/admin/stats', { signal: controller.signal })
+        if (!controller.signal.aborted) {
+          setStats(res.data.data)
+          setError(false)
+        }
+      } catch {
+        if (!controller.signal.aborted) setError(true)
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(refresh, 60000)
+      }
+    }
+    refresh()
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [pathname, attempt])
+
+  function collapse() {
+    localStorage.setItem('admin-compact', String(!small))
+    setSmall(!small)
+  }
 
   async function handleLogout() {
     await logout()
@@ -36,59 +112,51 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen lg:flex">
-      {/* Sidebar (desktop) / menu atas (mobile) */}
-      <aside className="border-b border-slate-200 bg-white lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-b-0">
-        <div className="flex h-16 items-center justify-between px-5">
-          <Logo />
-          <div className="flex items-center gap-2">
-            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
-              Admin
-            </span>
-            {/* Tombol keluar khusus layar kecil */}
-            <button onClick={handleLogout} className="btn btn-ghost px-2 lg:hidden" title="Keluar">
-              <LogOut className="size-4" />
+    <div className="concert-theme admin" data-compact={small}>
+      <aside className="admin-side" data-open={open} onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          setOpen(false)
+          toggle.current.focus()
+        }
+      }}>
+        <div className="admin-brand">
+          <Logo variant="compact" />
+          <div className="flex items-center gap-1 lg:hidden">
+            <button onClick={handleLogout} className="btn btn-icon btn-ghost" title="Keluar"><LogOut className="size-5" /></button>
+            <button className="btn btn-icon btn-secondary" aria-label="Menu admin" aria-controls="admin-menu"
+              ref={toggle} aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
           </div>
         </div>
-
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:pt-4">
+        <nav className="admin-links" id="admin-menu" aria-label="Panel admin">
           {menu.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={linkClass}>
-              <Icon className="size-5" />
-              {label}
+            <NavLink key={to} to={to} end={end} title={label} aria-label={label} onClick={() => setOpen(false)}>
+              <Icon /><span>{label}</span>
             </NavLink>
           ))}
-        </nav>
-
-        <div className="hidden border-t border-slate-200 p-4 lg:block">
-          <Link to="/" className="btn btn-ghost mb-2 w-full justify-start px-3">
-            <ExternalLink className="size-4" /> Lihat Website
+          <Link to="/" title="Lihat Website" aria-label="Lihat Website" className="mt-auto">
+            <ExternalLink /><span>Lihat Website</span>
           </Link>
-          <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-            <span className="flex size-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white">
-              {user.name.charAt(0).toUpperCase()}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-slate-900">{user.name}</p>
-              <p className="truncate text-xs text-slate-500">{user.email}</p>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="text-slate-400 hover:text-rose-600"
-              title="Keluar"
-            >
-              <LogOut className="size-4" />
-            </button>
-          </div>
-        </div>
+          <button className="hidden lg:flex" onClick={handleLogout} title="Keluar" aria-label="Keluar">
+            <LogOut /><span>Keluar</span>
+          </button>
+        </nav>
       </aside>
-
-      <main className="flex-1 lg:pl-64">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-          <Outlet />
-        </div>
-      </main>
+      <div className="admin-work">
+        <header className="admin-top">
+          <button onClick={collapse} className="btn btn-icon btn-secondary hidden lg:inline-flex"
+            aria-label={small ? 'Perluas sidebar' : 'Ciutkan sidebar'} aria-expanded={!small} aria-controls="admin-menu">
+            {small ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
+          </button>
+          <p className="eyebrow">Panel admin</p>
+          <span className="ml-auto min-w-0 truncate font-ui text-sm font-bold">{user.name}</span>
+          <Activity key={pathname} stats={stats} error={error} />
+        </header>
+        <main className="mx-auto max-w-7xl py-6 sm:py-9">
+          <Outlet context={{ stats, error, refresh: () => setAttempt((n) => n + 1) }} />
+        </main>
+      </div>
     </div>
   )
 }

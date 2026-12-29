@@ -1,48 +1,63 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
+import PageLoader from './components/Loading'
 import ProtectedRoute from './components/ProtectedRoute'
-import AdminLayout from './layouts/AdminLayout'
 import MainLayout from './layouts/MainLayout'
-import Dashboard from './pages/admin/Dashboard'
-import EventForm from './pages/admin/EventForm'
-import AdminEvents from './pages/admin/Events'
-import AdminOrders from './pages/admin/Orders'
-import Scanner from './pages/admin/Scanner'
-import TicketTypes from './pages/admin/TicketTypes'
-import Checkout from './pages/customer/Checkout'
-import MyOrders from './pages/customer/MyOrders'
-import MyTickets from './pages/customer/MyTickets'
-import PaymentStatus from './pages/customer/PaymentStatus'
-import EventDetail from './pages/EventDetail'
+import ShowcaseLayout from './layouts/ShowcaseLayout'
 import Home from './pages/Home'
-import Login from './pages/Login'
-import NotFound from './pages/NotFound'
-import Register from './pages/Register'
+
+// Hanya beranda dan navigasi publik yang perlu dimuat di awal.
+const EventDetail = lazy(() => import('./pages/EventDetail'))
+const Login = lazy(() => import('./pages/Login'))
+const Register = lazy(() => import('./pages/Register'))
+const NotFound = lazy(() => import('./pages/NotFound'))
+const Concierge = lazy(() => import('./pages/Concierge'))
+const Profile = lazy(() => import('./pages/customer/Profile'))
+const Checkout = lazy(() => import('./pages/customer/Checkout'))
+const MyOrders = lazy(() => import('./pages/customer/MyOrders'))
+const PaymentStatus = lazy(() => import('./pages/customer/PaymentStatus'))
+const MyTickets = lazy(() => import('./pages/customer/MyTickets'))
+
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
+const EventForm = lazy(() => import('./pages/admin/EventForm'))
+const AdminEvents = lazy(() => import('./pages/admin/Events'))
+const TicketTypes = lazy(() => import('./pages/admin/TicketTypes'))
+const AdminOrders = lazy(() => import('./pages/admin/Orders'))
+const Scanner = lazy(() => import('./pages/admin/Scanner'))
 
 export default function App() {
   return (
     <Routes>
-      {/* Halaman dengan Navbar */}
       <Route element={<MainLayout />}>
-        {/* Publik */}
-        <Route path="/" element={<Home />} />
         <Route path="/events/:slug" element={<EventDetail />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route element={<ShowcaseLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/asisten" element={<Concierge />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/profile" element={<Profile />} />
+          </Route>
+        </Route>
 
-        {/* Wajib login */}
         <Route element={<ProtectedRoute />}>
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/orders" element={<MyOrders />} />
           <Route path="/orders/:code" element={<PaymentStatus />} />
           <Route path="/my-tickets" element={<MyTickets />} />
         </Route>
-
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      {/* Halaman admin dengan Sidebar, wajib role admin */}
       <Route path="/admin" element={<ProtectedRoute role="admin" />}>
-        <Route element={<AdminLayout />}>
+        <Route
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <AdminLayout />
+            </Suspense>
+          }
+        >
           <Route index element={<Dashboard />} />
           <Route path="events" element={<AdminEvents />} />
           <Route path="events/new" element={<EventForm />} />

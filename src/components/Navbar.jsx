@@ -1,122 +1,154 @@
-import { LayoutDashboard, LogOut, Menu, Ticket, X } from 'lucide-react'
-import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router'
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ConciergeBell,
+  LayoutDashboard,
+  LogOut,
+  ReceiptText,
+  Ticket,
+  UserRound,
+} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext'
+import Logo from './Logo'
 
-// Logo aplikasi, juga dipakai di halaman login & admin
-export function Logo() {
-  return (
-    <Link to="/" className="flex items-center gap-2 font-bold text-slate-900">
-      <span className="rounded-xl bg-indigo-600 p-1.5 text-white shadow-sm shadow-indigo-200">
-        <Ticket className="size-5" />
-      </span>
-      <span className="text-lg tracking-tight">
-        Tiket<span className="text-indigo-600">Event</span>
-      </span>
-    </Link>
-  )
-}
-
-// className NavLink bisa berupa fungsi: isActive = true jika URL sedang dibuka
-const navClass = ({ isActive }) =>
-  `rounded-lg px-3 py-2 text-sm font-medium transition ${
-    isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:text-slate-900'
-  }`
+const links = [
+  { to: '/#konser', label: 'Jelajahi Event', icon: CalendarDays },
+  { to: '/asisten', label: 'Asisten konser', icon: ConciergeBell },
+  { to: '/my-tickets', label: 'Tiket Saya', icon: Ticket },
+  { to: '/orders', label: 'Pesanan Saya', icon: ReceiptText },
+]
+const dashboard = { to: '/admin', label: 'Panel Admin', icon: LayoutDashboard }
 
 export default function Navbar() {
-  const { user, logout } = useAuth()
+  const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false) // menu mobile
+  const [open, setOpen] = useState(false)
+  const nav = useRef(null)
+  const toggle = useRef(null)
+  const linksForAccount = user ? [...links, { to: '/profile', label: 'Profil & Favorit', icon: UserRound }] : links
+  const items = user?.role === 'admin' ? [...linksForAccount, dashboard] : linksForAccount
+
+  useEffect(() => {
+    if (!open) return
+
+    function closeOutside(event) {
+      if (!nav.current?.contains(event.target)) setOpen(false)
+    }
+
+    function closeOnEscape(event) {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      toggle.current?.focus({ preventScroll: true })
+    }
+
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [open])
 
   async function handleLogout() {
+    setOpen(false)
     await logout()
     navigate('/login')
   }
 
-  const links = (
-    <>
-      <NavLink to="/" end className={navClass} onClick={() => setOpen(false)}>
-        Jelajahi Event
-      </NavLink>
-      {user && (
-        <>
-          <NavLink to="/my-tickets" className={navClass} onClick={() => setOpen(false)}>
-            Tiket Saya
-          </NavLink>
-          <NavLink to="/orders" className={navClass} onClick={() => setOpen(false)}>
-            Pesanan
-          </NavLink>
-        </>
-      )}
-      {user?.role === 'admin' && (
-        <NavLink to="/admin" className={navClass} onClick={() => setOpen(false)}>
-          <span className="inline-flex items-center gap-1.5">
-            <LayoutDashboard className="size-4" /> Admin
-          </span>
-        </NavLink>
-      )}
-    </>
-  )
-
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-lg">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Logo />
+    <header className="site-header">
+      <nav aria-label="Utama" ref={nav} className="site-nav">
+        <button
+          ref={toggle}
+          type="button"
+          className="nav-toggle"
+          aria-label={open ? 'Tutup menu' : 'Buka menu'}
+          aria-expanded={open}
+          aria-controls={open ? 'site-menu' : undefined}
+          onClick={() => setOpen(!open)}
+        >
+          <span className="nav-lines" aria-hidden="true" />
+          <span className="hidden sm:inline">{open ? 'Tutup' : 'Menu'}</span>
+        </button>
 
-        <div className="hidden items-center gap-1 md:flex">{links}</div>
-
-        <div className="hidden items-center gap-2 md:flex">
-          {user ? (
-            <>
-              <div className="flex items-center gap-2 rounded-full bg-slate-100 py-1 pr-3 pl-1">
-                <span className="flex size-7 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
-                  {user.name.charAt(0).toUpperCase()}
-                </span>
-                <span className="text-sm font-medium text-slate-700">{user.name}</span>
+        {open && (
+          <div id="site-menu" className="nav-panel">
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map(({ to, label, icon: Icon }) => (
+                <li key={to}>
+                  <Link className="nav-item group" to={to}>
+                    <Icon className="size-5 shrink-0 text-accent" />
+                    {label}
+                    <ArrowUpRight className="ml-auto size-4 text-muted group-hover:text-accent" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {!loading && (
+              <div className="mt-3 flex items-center gap-3 border-t border-rule pt-3 md:hidden">
+                {user ? (
+                  <>
+                    <span className="min-w-0 flex-1 truncate pl-3 text-sm">{user.name}</span>
+                    <button type="button" onClick={handleLogout} className="btn btn-ghost">
+                      <LogOut className="size-4" /> Keluar
+                    </button>
+                  </>
+                ) : (
+                  <Link to="/login" className="btn btn-secondary w-full">
+                    Masuk
+                  </Link>
+                )}
               </div>
-              <button onClick={handleLogout} className="btn btn-ghost px-3" title="Keluar">
+            )}
+          </div>
+        )}
+
+        <Logo variant="navbar" />
+
+        <div className="nav-actions">
+          {loading ? (
+            <span className="size-11 animate-pulse rounded-full bg-subtle" role="status">
+              <span className="sr-only">Memuat akun</span>
+            </span>
+          ) : user ? (
+            <>
+              <Link to="/profile" className="nav-link hidden min-w-0 truncate text-sm leading-[2.75rem] font-semibold lg:block">
+                {user.name}
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="btn btn-ghost btn-icon hidden md:inline-flex"
+                aria-label="Keluar"
+                title="Keluar"
+              >
                 <LogOut className="size-4" />
               </button>
+              <Link to="/my-tickets" className="nav-cta" aria-label="Tiket Saya">
+                <Ticket className="size-5" />
+                <span className="hidden sm:inline">Tiket Saya</span>
+              </Link>
             </>
           ) : (
             <>
-              <Link to="/login" className="btn btn-ghost">
+              <Link to="/#konser" className="nav-link hidden lg:inline-flex">
+                Konser
+              </Link>
+              <Link to="/login" className="nav-link hidden md:inline-flex">
                 Masuk
               </Link>
-              <Link to="/register" className="btn btn-primary">
+              <Link to="/register" className="nav-cta group">
                 Daftar
+                <ArrowUpRight className="hidden size-4 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 sm:block" />
               </Link>
             </>
           )}
         </div>
-
-        {/* Tombol menu untuk layar kecil */}
-        <button className="btn btn-ghost px-2 md:hidden" onClick={() => setOpen(!open)}>
-          {open ? <X className="size-5" /> : <Menu className="size-5" />}
-        </button>
       </nav>
-
-      {open && (
-        <div className="space-y-3 border-t border-slate-200 bg-white px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-1">{links}</div>
-          <div className="border-t border-slate-100 pt-3">
-            {user ? (
-              <button onClick={handleLogout} className="btn btn-secondary w-full">
-                <LogOut className="size-4" /> Keluar ({user.name})
-              </button>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Link to="/login" className="btn btn-secondary" onClick={() => setOpen(false)}>
-                  Masuk
-                </Link>
-                <Link to="/register" className="btn btn-primary" onClick={() => setOpen(false)}>
-                  Daftar
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </header>
   )
 }

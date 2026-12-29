@@ -1,0 +1,118 @@
+/* Subset Latin untuk teks Indonesia, disajikan oleh Vite bersama aplikasi. */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Manrope';
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Manrope', var(--font-sans);
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --color-midnight: #080f19;
+  --color-gold: #e7c58a;
+  --color-ivory: #faf5eb;
+  --radius-control: 0.625rem;
+  --radius-panel: 1rem;
+  --spacing-gutter: clamp(1.125rem, 5vw, 5rem);
+  --spacing-section: clamp(2rem, 4vw, 4rem);
+  --text-display: clamp(min(10.6vw, 2.625rem), 5vw, 5rem);
+  --text-display--line-height: 1.02;
+  --text-heading: clamp(2.125rem, 3.5vw, 3.25rem);
+  --text-heading--line-height: 1.1;
+  --text-subheading: clamp(1.5rem, 2vw, 1.875rem);
+  --text-subheading--line-height: 1.16;
+  --ease-concert: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-enter: enter 540ms var(--ease-concert) both;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: 0 0.65rem;
+    }
+  }
+}
+
+/* Kelas semantik mengikuti warna tata letak terdekat. */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-tint: var(--tint);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+}
+
+@layer base {
+  /* Dasar terang tetap dipakai oleh AdminLayout dan komponen bersama. */
+  :root {
+    --canvas: var(--color-slate-50);
+    --panel: white;
+    --subtle: var(--color-slate-100);
+    --ink: var(--color-slate-900);
+    --muted: var(--color-slate-600);
+    --rule: var(--color-slate-200);
+    --accent: var(--color-indigo-600);
+    --accent-hover: var(--color-indigo-700);
+    --logo-gold: #80521f;
+    --logo-light: #996923;
+    --logo-shadow: #67400e;
+    --on-accent: white;
+    --tint: var(--color-indigo-50);
+    --positive: var(--color-emerald-800);
+    --negative: var(--color-rose-800);
+    --warning: var(--color-amber-800);
+    --field-border: var(--color-slate-300);
+    --control-font: var(--font-sans);
+    --panel-shadow: 0 1px 3px #0f172a0d;
+  }
+
+  .concert-theme {
+    color-scheme: dark;
+    --canvas: var(--color-midnight);
+    --panel: #101c2b;
+    --subtle: #172538;
+    --ink: var(--color-ivory);
+    --muted: #b1bbca;
+    --rule: #2b394b;
+    --accent: var(--color-gold);
+    --accent-hover: #f5d9a9;
+    --logo-gold: var(--color-gold);
+    --logo-light: #ffdfa3;
+    --logo-shadow: #d1a462;
+    --on-accent: var(--color-midnight);
+    --tint: #e7c58a16;
+    --positive: #87deba;
+    --negative: #ffacb5;
+    --warning: #ffcd83;
+    --field-border: #61748b;
+    --control-font: var(--font-ui);
+    --panel-shadow: 0 12px 32px #0002;
+  }
+}

@@ -1,34 +1,16 @@
+import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
+import Alert from '../components/Alert'
+import AuthField from '../components/AuthField'
 import AuthCard from '../components/AuthCard'
 import { Spinner } from '../components/Loading'
 import { useAuth } from '../context/AuthContext'
-import { getFieldErrors } from '../lib/api'
-
-// Satu input + pesan error di bawahnya
-function Field({ label, name, type = 'text', value, onChange, error, placeholder }) {
-  return (
-    <div>
-      <label htmlFor={name} className="label">
-        {label}
-      </label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        className={`input ${error ? 'input-error' : ''}`}
-      />
-      {error && <p className="mt-1.5 text-xs text-rose-600">{error[0]}</p>}
-    </div>
-  )
-}
+import { getErrorMessage, getFieldErrors } from '../lib/api'
 
 export default function Register() {
   const { user, register } = useAuth()
-  const navigate = useNavigate()
+  const { state } = useLocation()
 
   const [form, setForm] = useState({
     name: '',
@@ -37,24 +19,30 @@ export default function Register() {
     password_confirmation: '',
   })
   const [errors, setErrors] = useState({})
+  const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  if (user) return <Navigate to="/" replace />
+  if (user) return <Navigate to={state?.from ?? '/'} state={state?.from?.state} replace />
 
   function handleChange(e) {
-    setForm({ ...form, [e.target.name]: e.target.value })
+    const { name, value } = e.target
+    setMessage('')
+    setErrors((current) => ({ ...current, [name]: undefined }))
+    setForm((current) => ({ ...current, [name]: value }))
   }
 
   async function handleSubmit(e) {
     e.preventDefault()
     setSubmitting(true)
+    setMessage('')
     setErrors({})
 
     try {
       await register(form)
-      navigate('/', { replace: true })
     } catch (error) {
-      setErrors(getFieldErrors(error)) // error validasi dari Laravel (422)
+      const fields = getFieldErrors(error)
+      setErrors(fields)
+      if (!Object.keys(fields).length) setMessage(getErrorMessage(error))
     } finally {
       setSubmitting(false)
     }
@@ -62,27 +50,28 @@ export default function Register() {
 
   return (
     <AuthCard
-      title="Buat akun baru"
-      subtitle="Daftar gratis dan mulai pesan tiket event favoritmu."
+      title={<>Buat akun <em className="text-accent">baru</em></>}
+      subtitle="Daftar untuk menyimpan pesanan dan e-tiket Anda."
       footer={
         <>
           Sudah punya akun?{' '}
-          <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
+          <Link to="/login" state={state} className="text-link">
             Masuk
           </Link>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <Field
+        {message && <Alert type="error">{message}</Alert>}
+        <AuthField
           label="Nama lengkap"
           name="name"
           value={form.name}
           onChange={handleChange}
           error={errors.name}
-          placeholder="Budi Santoso"
+          placeholder="Nama sesuai identitas"
         />
-        <Field
+        <AuthField
           label="Email"
           name="email"
           type="email"
@@ -91,8 +80,8 @@ export default function Register() {
           error={errors.email}
           placeholder="nama@email.com"
         />
-        <Field
-          label="Password"
+        <AuthField
+          label="Kata sandi"
           name="password"
           type="password"
           value={form.password}
@@ -100,18 +89,18 @@ export default function Register() {
           error={errors.password}
           placeholder="Minimal 8 karakter"
         />
-        <Field
-          label="Ulangi password"
+        <AuthField
+          label="Konfirmasi kata sandi"
           name="password_confirmation"
           type="password"
           value={form.password_confirmation}
           onChange={handleChange}
           error={errors.password_confirmation}
-          placeholder="Ketik ulang password"
+          placeholder="Ketik ulang kata sandi"
         />
 
-        <button type="submit" disabled={submitting} className="btn btn-primary w-full py-3">
-          {submitting && <Spinner />} Daftar
+        <button type="submit" disabled={submitting} className="btn btn-primary mt-1 min-h-12 w-full rounded-full">
+          Daftar {submitting ? <Spinner /> : <ArrowRight className="size-4" />}
         </button>
       </form>
     </AuthCard>

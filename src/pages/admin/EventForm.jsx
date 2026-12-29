@@ -9,7 +9,7 @@ import { toDateTimeLocal } from '../../lib/format'
 
 // Pesan error di bawah input
 function FieldError({ error }) {
-  return error ? <p className="mt-1.5 text-xs text-rose-600">{error[0]}</p> : null
+  return error ? <p className="mt-1.5 text-xs text-negative">{error[0]}</p> : null
 }
 
 export default function EventForm() {
@@ -110,7 +110,7 @@ export default function EventForm() {
     <>
       <Link
         to="/admin/events"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-600"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-accent"
       >
         <ArrowLeft className="size-4" /> Kembali ke daftar event
       </Link>
@@ -120,8 +120,8 @@ export default function EventForm() {
         description="Event berstatus Draft tidak tampil di halaman publik."
       />
 
-      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-3">
-        <div className="card space-y-5 p-6 lg:col-span-2">
+      <form onSubmit={handleSubmit} className="grid gap-6 xl:grid-cols-3">
+        <div className="card space-y-5 p-5 sm:p-6 xl:col-span-2">
           {message && <Alert type="error">{message}</Alert>}
 
           <div>
@@ -134,7 +134,7 @@ export default function EventForm() {
               value={form.title}
               onChange={handleChange}
               className={`input ${errors.title ? 'input-error' : ''}`}
-              placeholder="Contoh: Jakarta Music Festival 2026"
+              placeholder="Contoh: Midnight Jazz Royale"
             />
             <FieldError error={errors.title} />
           </div>
@@ -187,22 +187,22 @@ export default function EventForm() {
           </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="grid min-w-0 gap-6 self-start sm:grid-cols-2 xl:grid-cols-1">
           <div className="card p-6">
             <label className="label">Banner</label>
             {/* Label membungkus input file agar area gambar bisa diklik */}
-            <label className="group relative flex aspect-[2/1] cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:border-indigo-400">
+            <label className="group relative flex aspect-[2/1] cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-rule bg-canvas hover:border-accent focus-within:border-accent">
               {preview ? (
                 <img src={preview} alt="Pratinjau banner" className="h-full w-full object-cover" />
               ) : (
-                <div className="text-center text-slate-500">
+                <div className="text-center text-muted">
                   <ImagePlus className="mx-auto size-8" />
                   <p className="mt-1 text-xs">Klik untuk memilih gambar</p>
                 </div>
               )}
-              <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
+              <input type="file" accept="image/*" onChange={handleFile} className="sr-only" />
             </label>
-            <p className="mt-2 text-xs text-slate-500">JPG/PNG, maksimal 2 MB.</p>
+            <p className="mt-2 text-xs text-muted">JPG/PNG, maksimal 2 MB.</p>
             <FieldError error={errors.banner} />
           </div>
 

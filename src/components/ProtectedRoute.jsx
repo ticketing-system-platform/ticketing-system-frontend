@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from 'react-router'
+import { Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import PageLoader from './Loading'
 
@@ -10,6 +10,7 @@ import PageLoader from './Loading'
 export default function ProtectedRoute({ role }) {
   const { user, loading } = useAuth()
   const location = useLocation()
+  const context = useOutletContext()
 
   if (loading) return <PageLoader />
 
@@ -23,5 +24,5 @@ export default function ProtectedRoute({ role }) {
   }
 
   // Outlet = tempat halaman anak (child route) ditampilkan
-  return <Outlet />
+  return <Outlet context={context} />
 }

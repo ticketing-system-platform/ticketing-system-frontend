@@ -1,0 +1,122 @@
+@layer components {
+  /* Pertahankan posisi filter meskipun hasilnya hanya satu konser. */
+  #konser {
+    min-height: calc(100svh - var(--nav-clearance) - 5.75rem);
+  }
+  .concert-theme:has(#konser) .site-header::after {
+    content: '';
+    @apply pointer-events-none fixed inset-x-0 top-0 -z-1;
+    height: var(--nav-clearance);
+    background: linear-gradient(var(--canvas) var(--nav-inset), transparent);
+  }
+  .catalog-heading {
+    @apply mb-5 flex flex-col gap-4 md:flex-row md:items-center md:gap-8;
+  }
+  .catalog-heading .search-field {
+    @apply rounded-full border-rule bg-panel/65 p-1 pl-5 md:w-[42%] md:max-w-[25rem];
+  }
+  .catalog-heading .search-field:focus-within {
+    @apply border-accent;
+  }
+  .catalog-heading .btn {
+    @apply rounded-full bg-subtle;
+  }
+  .catalog-tools {
+    @apply mb-5 grid grid-cols-2 items-center gap-3 font-ui text-sm font-semibold lg:mb-7 lg:flex lg:justify-between lg:gap-5 lg:border-b lg:border-rule;
+  }
+  .genre-list {
+    @apply hidden gap-[clamp(1rem,2vw,2rem)] lg:flex;
+  }
+  .genre-list button {
+    @apply relative min-h-13 text-muted transition-colors hover:text-accent;
+  }
+  .genre-list button[aria-pressed=true] {
+    @apply text-accent;
+  }
+  .genre-list button::after {
+    content: '';
+    @apply absolute inset-x-0 -bottom-px h-0.5 scale-x-0 bg-accent transition-transform duration-300 ease-concert;
+  }
+  .genre-list button[aria-pressed=true]::after {
+    @apply scale-x-100;
+  }
+  .catalog-select {
+    @apply relative min-w-0;
+  }
+  .catalog-select select {
+    @apply min-h-11 w-full appearance-none rounded-control border border-rule bg-panel pr-8 pl-3 text-ink transition-colors hover:border-gold/60 lg:border-transparent lg:bg-transparent;
+  }
+  .catalog-select select:not(:first-child) {
+    @apply pl-9;
+  }
+  .catalog-select option {
+    @apply bg-panel text-ink;
+  }
+  .catalog-select svg {
+    @apply pointer-events-none absolute top-1/2 -translate-y-1/2 text-accent;
+  }
+  .catalog-select svg:first-child { @apply left-3; }
+  .catalog-select svg:last-child { @apply right-3; }
+
+  .concert-grid {
+    @apply grid gap-6 sm:grid-cols-2 lg:grid-cols-3;
+  }
+  .concert-card {
+    --inset: clamp(1.125rem, 1.75vw, 1.625rem);
+    @apply flex flex-col overflow-hidden;
+    background: linear-gradient(150deg, var(--panel), #0d1826);
+  }
+  .concert-art {
+    @apply relative isolate aspect-[2/1] w-full overflow-hidden bg-subtle;
+    min-height: var(--art-min-height, 0);
+  }
+  .concert-art::after {
+    content: '';
+    @apply absolute inset-0;
+    background: linear-gradient(transparent 48%, #070e1785 76%, #09121eef);
+  }
+  .concert-art .eyebrow {
+    @apply absolute bottom-4 z-10 text-[0.6875rem] tracking-[0.18em] text-gold;
+    left: var(--inset);
+  }
+  .concert-art .eyebrow::before { @apply w-6; }
+  .concert-info {
+    @apply flex min-w-0 flex-1 flex-col;
+    padding: var(--inset);
+  }
+  .concert-info .card-title {
+    font-size: clamp(1.625rem, 2.15vw, 2rem);
+    line-height: 1.1;
+  }
+  .concert-meta {
+    @apply mt-4 mb-6 grid grid-cols-[auto_1fr] items-start gap-x-2.5 gap-y-2 text-sm leading-relaxed wrap-anywhere text-muted;
+  }
+  .concert-meta svg {
+    @apply mt-0.5 size-[1.0625rem] text-accent;
+  }
+  .concert-footer {
+    @apply mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-4 font-ui text-xs;
+  }
+  .concert-action {
+    @apply inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent;
+  }
+  .concert-action svg {
+    @apply transition-transform duration-300 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5;
+  }
+
+  @media (width >= 40rem) and (width < 64rem) {
+    .concert-card:nth-child(odd):last-child {
+      @apply col-span-full grid grid-cols-2 items-stretch;
+      --art-min-height: 100%;
+    }
+  }
+  @media (width >= 64rem) {
+    .concert-grid:has(> :nth-child(2):last-child) {
+      @apply grid-cols-2;
+    }
+    .concert-card:nth-child(3n+1):last-child {
+      @apply col-span-full grid grid-cols-2 items-stretch;
+      --art-min-height: 100%;
+    }
+  }
+}

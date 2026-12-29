@@ -16,6 +16,7 @@ const tabs = [
 ]
 
 export default function Orders() {
+  const [error, setError] = useState(false)
   const [orders, setOrders] = useState([])
   const [meta, setMeta] = useState(null) // info pagination dari Laravel
   const [loading, setLoading] = useState(true)
@@ -26,13 +27,18 @@ export default function Orders() {
   const [page, setPage] = useState(1)
 
   useEffect(() => {
+    const controller = new AbortController()
     api
-      .get('/admin/orders', { params: { status, search, page } })
+      .get('/admin/orders', { params: { status, search, page }, signal: controller.signal })
       .then((res) => {
+        if (controller.signal.aborted) return
+        setError(false)
         setOrders(res.data.data)
         setMeta(res.data.meta)
       })
-      .finally(() => setLoading(false))
+      .catch(() => { if (!controller.signal.aborted) setError(true) })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
   }, [status, search, page])
 
   function changeStatus(value) {
@@ -55,17 +61,18 @@ export default function Orders() {
         description="Semua order yang masuk beserta status pembayarannya."
       />
 
-      {/* Filter status + pencarian */}
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
+      {error && <p role="alert" className="notice mb-4 text-negative">Transaksi gagal diperbarui. Periksa koneksi Anda.</p>}
+      <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-wrap gap-1 rounded-xl bg-subtle p-1">
           {tabs.map((tab) => (
             <button
               key={tab.value}
+              aria-pressed={status === tab.value}
               onClick={() => changeStatus(tab.value)}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+              className={`min-h-11 shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                 status === tab.value
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'bg-accent text-on-accent shadow-sm'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               {tab.label}
@@ -74,9 +81,10 @@ export default function Orders() {
         </div>
 
         <form onSubmit={handleSearch} className="flex gap-2">
-          <div className="relative flex-1 lg:w-72">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+          <div className="relative min-w-0 flex-1 xl:w-64">
+            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
             <input
+              aria-label="Cari transaksi"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder="Kode order / nama / email"
@@ -97,9 +105,9 @@ export default function Orders() {
         />
       ) : (
         <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="table-wrap overflow-hidden">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500 uppercase">
+              <thead className="border-b border-rule bg-canvas text-xs font-semibold text-muted uppercase">
                 <tr>
                   <th className="px-5 py-3">Order</th>
                   <th className="px-5 py-3">Customer</th>
@@ -108,33 +116,33 @@ export default function Orders() {
                   <th className="px-5 py-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-rule">
                 {orders.map((order) => (
-                  <tr key={order.id} className="align-top hover:bg-slate-50/60">
-                    <td className="px-5 py-3 whitespace-nowrap">
-                      <p className="font-mono font-medium text-slate-900">{order.order_code}</p>
-                      <p className="text-xs text-slate-500">
+                  <tr key={order.id} className="align-top hover:bg-subtle/65">
+                    <td data-label="Order" className="px-5 py-3 whitespace-nowrap">
+                      <p className="font-mono font-medium text-ink">{order.order_code}</p>
+                      <p className="text-xs text-muted">
                         {formatShortDateTime(order.created_at)}
                       </p>
                     </td>
-                    <td className="px-5 py-3">
-                      <p className="font-medium text-slate-900">{order.user.name}</p>
-                      <p className="text-xs text-slate-500">{order.user.email}</p>
+                    <td data-label="Customer" className="px-5 py-3">
+                      <p className="font-medium text-ink">{order.user.name}</p>
+                      <p className="text-xs text-muted">{order.user.email}</p>
                     </td>
-                    <td className="min-w-64 px-5 py-3">
+                    <td data-label="Tiket" className="px-5 py-3">
                       {order.items.map((item) => (
-                        <p key={item.id} className="text-slate-600">
+                        <p key={item.id} className="text-muted">
                           {item.qty}× {item.ticket_type.name}{' '}
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-muted">
                             · {item.ticket_type.event.title}
                           </span>
                         </p>
                       ))}
                     </td>
-                    <td className="px-5 py-3 text-right font-semibold whitespace-nowrap text-slate-900 tabular-nums">
+                    <td data-label="Total" className="px-5 py-3 text-right font-semibold whitespace-nowrap text-ink tabular-nums">
                       {formatRupiah(order.total)}
                     </td>
-                    <td className="px-5 py-3">
+                    <td data-label="Status" className="px-5 py-3">
                       <StatusBadge status={order.status} />
                     </td>
                   </tr>
@@ -144,8 +152,8 @@ export default function Orders() {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-sm">
-            <p className="text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule px-5 py-3 text-sm">
+            <p className="text-muted">
               {meta.from}–{meta.to} dari {meta.total} order
             </p>
             <div className="flex gap-2">
@@ -156,7 +164,7 @@ export default function Orders() {
               >
                 <ChevronLeft className="size-4" />
               </button>
-              <span className="px-2 py-1.5 text-slate-600">
+              <span className="px-2 py-1.5 text-muted">
                 {meta.current_page} / {meta.last_page}
               </span>
               <button

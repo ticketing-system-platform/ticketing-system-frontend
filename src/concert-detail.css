@@ -1,0 +1,102 @@
+@reference './index.css';
+
+@layer components {
+  .concert-detail {
+    @apply pt-2 pb-section sm:pt-4;
+  }
+  .detail-back {
+    @apply mb-2 inline-flex min-h-11 items-center gap-2 rounded-control font-ui text-sm font-semibold text-muted transition-colors hover:text-accent sm:mb-4;
+  }
+  .detail-layout {
+    @apply grid items-start gap-7;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .detail-photo {
+    @apply relative isolate aspect-[2/1] overflow-hidden rounded-panel border border-rule bg-panel;
+  }
+  .detail-photo::after {
+    content: '';
+    @apply pointer-events-none absolute inset-0;
+    background: linear-gradient(to top, #060d17ed, transparent 37%);
+  }
+  .detail-photo .eyebrow {
+    @apply absolute bottom-4 left-5 z-10 sm:bottom-6 sm:left-7;
+  }
+  .detail-title {
+    @apply mt-5 font-display font-medium tracking-[-0.025em] text-balance wrap-anywhere sm:mt-7;
+    font-size: clamp(2.5rem, 5vw, 4.25rem);
+    line-height: 1;
+  }
+  .detail-facts {
+    @apply mt-5 grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-2.5 text-sm leading-relaxed wrap-anywhere text-ivory/90 sm:text-base;
+  }
+  .detail-facts svg {
+    @apply mt-0.5 size-[1.125rem] text-accent;
+  }
+  .detail-notes {
+    @apply border-t border-rule pt-6;
+  }
+  .detail-notes p {
+    @apply mt-3 max-w-[68ch] text-[0.9375rem] leading-[1.85] wrap-anywhere whitespace-pre-line text-muted sm:text-base sm:leading-[1.85];
+  }
+
+  .ticket-picker {
+    --pad: clamp(1rem, 2vw, 1.625rem);
+    @apply min-w-0 border-gold/30 outline-none;
+    scroll-margin-top: var(--nav-clearance);
+    padding: var(--pad) var(--pad) 0;
+    background: linear-gradient(135deg, #19283b, var(--panel) 40%);
+  }
+  .ticket-heading {
+    @apply flex items-center justify-between gap-4;
+  }
+  .ticket-heading .card-title {
+    @apply text-[2rem] font-medium;
+  }
+  .ticket-option {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-rule bg-canvas/60 p-3 transition-colors;
+  }
+  .ticket-option[data-selected=true] {
+    @apply border-gold/70 bg-tint;
+  }
+  .ticket-stepper {
+    @apply ml-auto grid shrink-0 grid-cols-[2.75rem_1.5rem_2.75rem] items-center rounded-full border border-rule bg-canvas;
+  }
+  .ticket-stepper button {
+    @apply grid size-11 place-items-center rounded-full text-accent transition-colors hover:enabled:bg-accent hover:enabled:text-on-accent disabled:cursor-not-allowed disabled:text-muted/45;
+    scroll-margin-bottom: 10rem;
+  }
+  .ticket-summary {
+    @apply mt-5 rounded-b-panel border-t border-rule bg-panel;
+    padding: 1rem var(--pad) var(--pad);
+    margin-inline: calc(-1 * var(--pad));
+  }
+  @media (width < 64rem) and (height >= 32rem) {
+    .ticket-summary[data-active=true] {
+      @apply sticky bottom-0 z-10;
+      box-shadow: 0 -12px 24px #080f1970;
+      padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
+    }
+  }
+  @media (width >= 64rem) {
+    .detail-layout {
+      grid-template-columns: minmax(0, 1fr) clamp(23rem, 33vw, 27rem);
+      grid-template-rows: auto 1fr;
+      column-gap: clamp(2rem, 4vw, 4rem);
+    }
+    .ticket-picker {
+      @apply sticky top-(--nav-clearance) col-start-2 row-start-1 row-end-3;
+    }
+  }
+  @media (width < 24rem) {
+    .ticket-option {
+      @apply px-2.5;
+    }
+    .ticket-stepper {
+      grid-template-columns: 2.75rem 1.125rem 2.75rem;
+    }
+    .ticket-option p {
+      @apply text-[0.8125rem];
+    }
+  }
+}

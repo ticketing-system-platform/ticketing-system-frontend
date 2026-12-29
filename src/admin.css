@@ -1,0 +1,139 @@
+@reference './index.css';
+
+@layer components {
+  .admin {
+    --side-width: 15.5rem;
+    --pad: clamp(1rem, 3vw, 3rem);
+    @apply min-h-dvh bg-canvas text-ink;
+  }
+  .admin-side {
+    @apply border-b border-rule bg-panel;
+  }
+  .admin-brand, .admin-top {
+    @apply flex min-h-18 items-center justify-between gap-3 border-b border-rule;
+  }
+  .admin-brand {
+    @apply px-4;
+  }
+  .admin-top {
+    @apply min-h-16 sm:gap-5;
+  }
+  .admin-top .eyebrow {
+    @apply shrink-0;
+  }
+  .admin-links {
+    @apply hidden flex-col gap-1 overflow-y-auto p-3;
+  }
+  .admin-side[data-open='true'] .admin-links {
+    @apply flex;
+  }
+  .admin-links :is(a, button) {
+    @apply min-h-12 shrink-0 items-center gap-3 rounded-control px-4 font-ui text-sm font-bold text-muted transition-colors hover:bg-subtle hover:text-ink;
+  }
+  .admin-links a {
+    @apply flex;
+  }
+  .admin-links a[aria-current='page'] {
+    @apply bg-tint text-accent;
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .admin-links svg {
+    @apply size-5 shrink-0;
+  }
+  .admin-bell {
+    @apply flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1 rounded-full border border-rule bg-panel px-2 text-accent hover:border-accent;
+  }
+  .admin-work {
+    padding-inline: var(--pad);
+  }
+  .admin-income {
+    @apply relative isolate flex min-h-40 flex-col justify-center overflow-hidden rounded-panel border border-accent/35 p-6 sm:min-h-48 sm:p-9;
+  }
+  .admin-income::before {
+    content: '';
+    @apply absolute inset-0 -z-10;
+    background: linear-gradient(90deg, #091321fa, #0a1421d4 38%, #080f192b);
+  }
+  .admin table :is(th, td) {
+    @apply px-4;
+  }
+  .admin :is(td, dd, h2) {
+    overflow-wrap: anywhere;
+  }
+  .admin input[type='datetime-local'] {
+    min-width: 0;
+  }
+  .admin .input {
+    @apply min-w-0;
+  }
+  @media (width >= 64rem) {
+    .admin-side {
+      @apply fixed inset-y-0 left-0 flex flex-col border-r border-b-0;
+      width: var(--side-width);
+    }
+    .admin-brand {
+      @apply justify-center;
+    }
+    .admin-links {
+      @apply flex flex-1 py-6;
+    }
+    .admin-top {
+      @apply min-h-18;
+    }
+    .admin-work {
+      margin-left: var(--side-width);
+    }
+    .admin[data-compact='true'] {
+      --side-width: 5.5rem;
+    }
+    .admin[data-compact='true'] :is(.admin-brand, .admin-links) span {
+      display: none;
+    }
+    .admin[data-compact='true'] .admin-links :is(a, button) {
+      justify-content: center;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .admin-side { transition: width 250ms var(--ease-concert); }
+      .admin-work { transition: margin-left 250ms var(--ease-concert); }
+    }
+  }
+
+  /* Pertahankan label kolom saat setiap baris berubah menjadi kartu di layar sempit. */
+  .admin .table-wrap {
+    container-type: inline-size;
+  }
+  @container (width < 40rem) {
+    .admin table, .admin tbody {
+      display: block;
+    }
+    .admin thead {
+      @apply sr-only;
+    }
+    .admin tbody tr {
+      @apply grid gap-2.5 p-4;
+    }
+    .admin tbody td {
+      @apply min-w-0 p-0! text-left! whitespace-normal!;
+    }
+    .admin tbody td:not(:first-child) {
+      @apply grid items-center gap-x-2;
+      grid-template-columns: 4.5rem minmax(0,1fr);
+    }
+    .admin tbody td:not(:first-child)::before {
+      content: attr(data-label);
+      @apply row-span-full font-ui text-xs font-semibold text-muted;
+    }
+    .admin tbody td:not(:first-child) > * {
+      grid-column: 2;
+    }
+    .admin tbody td .badge {
+      justify-self: start;
+    }
+    .admin tbody td > .justify-end {
+      justify-content: start;
+    }
+    .admin tbody td .truncate {
+      @apply wrap-anywhere whitespace-normal;
+    }
+  }
+}

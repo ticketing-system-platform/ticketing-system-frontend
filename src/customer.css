@@ -1,0 +1,73 @@
+@reference './index.css';
+
+@layer components {
+  .booking {
+    @apply mx-auto w-full px-gutter py-section;
+    max-width: calc(66rem + 2 * var(--spacing-gutter));
+  }
+  .booking-head {
+    @apply mb-6 text-center sm:mb-9;
+  }
+  .booking-head h1 {
+    @apply font-display text-display font-medium tracking-tight;
+  }
+  .booking-head em {
+    @apply text-accent;
+  }
+  .booking-head p {
+    @apply mx-auto mt-3 max-w-lg text-sm leading-relaxed text-balance text-muted;
+  }
+  .booking-cover {
+    @apply relative isolate flex min-h-48 flex-col justify-end overflow-hidden p-5 sm:min-h-60 sm:p-7;
+  }
+  .booking-cover::before, .booking-empty::before {
+    content: '';
+    @apply absolute inset-0 -z-10;
+    background: linear-gradient(transparent 12%, #080f1970 48%, #080f19f5);
+  }
+  .booking-facts {
+    @apply grid min-w-0 grid-cols-[auto_1fr] items-start gap-x-2.5 gap-y-2 text-sm text-ivory/90;
+    overflow-wrap: anywhere;
+  }
+  .booking-facts svg {
+    @apply mt-0.5 size-4 text-accent;
+  }
+  .booking-empty {
+    @apply relative isolate flex min-h-96 flex-col items-center justify-center overflow-hidden border-accent/30 px-5 py-12 text-center sm:min-h-[28rem];
+  }
+  .booking-empty::before {
+    background: radial-gradient(ellipse, #080f19e6 8%, #080f1994 85%), linear-gradient(transparent, #080f19c9);
+  }
+  .booking-steps {
+    @apply mx-auto mb-6 grid max-w-lg grid-cols-3 font-ui text-xs font-bold text-muted sm:mb-9 sm:text-sm;
+  }
+  .booking-steps li {
+    @apply relative flex flex-col items-center gap-2;
+  }
+  .booking-steps li + li::before {
+    content: '';
+    @apply absolute top-4 right-[calc(50%+1.5rem)] h-px w-[calc(100%-3rem)] bg-rule;
+  }
+  .booking-steps li[aria-current]::before {
+    @apply bg-accent/60;
+  }
+  .booking-steps span {
+    @apply grid size-8 place-items-center rounded-full border border-rule;
+  }
+  .booking-filter {
+    @apply mb-6 flex flex-wrap justify-center gap-2;
+  }
+  .booking-filter button {
+    @apply inline-flex min-h-11 items-center gap-2 rounded-full border border-rule px-4 font-ui text-sm font-bold text-muted transition-colors hover:border-accent hover:text-ink;
+  }
+  .booking-filter button[aria-pressed='true'] {
+    @apply border-accent/60 bg-tint text-accent;
+  }
+  .booking-filter span {
+    @apply text-xs tabular-nums;
+  }
+}
+
+html:has(.qr-dialog[open]) {
+  overflow: hidden;
+}

@@ -1,81 +1,69 @@
-import { ChevronRight, Receipt } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowUpRight, Receipt } from 'lucide-react'
 import { Link } from 'react-router'
-import EmptyState from '../../components/EmptyState'
-import PageLoader from '../../components/Loading'
-import PageHeader from '../../components/PageHeader'
+import BookingList from '../../components/BookingList'
+import { EventBanner } from '../../components/EventCard'
 import StatusBadge from '../../components/StatusBadge'
-import api from '../../lib/api'
 import { formatRupiah, formatShortDateTime } from '../../lib/format'
 
-export default function MyOrders() {
-  const [orders, setOrders] = useState([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    api
-      .get('/orders')
-      .then((res) => setOrders(res.data.data))
-      .finally(() => setLoading(false))
-  }, [])
-
-  if (loading) return <PageLoader />
+function OrderRow({ order }) {
+  const events = [...new Set(order.items.map((item) => item.ticket_type.event.title))]
+  const summary = order.items.map((item) => item.qty + '× ' + item.ticket_type.name).join(' · ')
+  const pending = order.status === 'pending'
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <PageHeader title="Pesanan Saya" description="Riwayat semua pembelian tiket Anda." />
-
-      {orders.length === 0 ? (
-        <EmptyState
-          icon={Receipt}
-          title="Belum ada pesanan"
-          description="Pesanan yang Anda buat akan muncul di sini."
-          action={
-            <Link to="/" className="btn btn-primary">
-              Cari Event
-            </Link>
-          }
+    <Link
+      to={'/orders/' + order.order_code}
+      className="card card-link group flex flex-col overflow-hidden sm:flex-row sm:items-center"
+    >
+      <div className="h-32 w-full shrink-0 overflow-hidden sm:relative sm:h-auto sm:w-40 sm:self-stretch lg:w-56">
+        <EventBanner
+          event={order.items[0].ticket_type.event}
+          loading="lazy"
+          alt=""
+          className="object-[center_24%] transition-transform duration-500 motion-safe:group-hover:scale-105 sm:absolute sm:inset-0"
         />
-      ) : (
-        <div className="space-y-4">
-          {orders.map((order) => {
-            // Nama event (tanpa duplikat) dan ringkasan tiket
-            const events = [...new Set(order.items.map((item) => item.ticket_type.event.title))]
-            const summary = order.items
-              .map((item) => `${item.qty}× ${item.ticket_type.name}`)
-              .join(', ')
+      </div>
+      <div className="min-w-0 flex-1 p-5 sm:p-6">
+        <div className="mb-2 flex flex-wrap items-center gap-2.5">
+          <StatusBadge status={order.status} />
+          <span className="font-mono text-xs text-muted">{order.order_code}</span>
+        </div>
+        <h2 className="card-title transition-colors group-hover:text-accent">{events.join(', ')}</h2>
+        <p className="mt-1 text-sm wrap-anywhere">{summary}</p>
+        <p className="mt-3 text-xs text-muted">
+          {pending && order.expires_at
+            ? 'Batas bayar ' + formatShortDateTime(order.expires_at)
+            : 'Dipesan ' + formatShortDateTime(order.created_at)}
+        </p>
+      </div>
+      <div className="mx-5 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-rule py-4 sm:m-0 sm:flex-col sm:items-end sm:border-t-0 sm:border-l sm:px-6">
+        <strong className="font-ui text-lg tabular-nums">{formatRupiah(order.total)}</strong>
+        <span className="inline-flex items-center gap-1.5 font-ui text-sm font-bold text-accent">
+          {pending ? 'Lihat pembayaran' : 'Lihat detail'} <ArrowUpRight className="size-4" />
+        </span>
+      </div>
+    </Link>
+  )
+}
 
-            return (
-              <Link
-                key={order.id}
-                to={`/orders/${order.order_code}`}
-                className="card group flex flex-col gap-4 p-5 transition hover:border-indigo-200 hover:shadow-md sm:flex-row sm:items-center"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-semibold text-slate-900">
-                      {order.order_code}
-                    </span>
-                    <StatusBadge status={order.status} />
-                  </div>
-                  <p className="mt-2 truncate font-semibold text-slate-900">{events.join(', ')}</p>
-                  <p className="text-sm text-slate-500">
-                    {summary} · {formatShortDateTime(order.created_at)}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between gap-4 sm:justify-end">
-                  <div className="text-right">
-                    <p className="text-xs text-slate-500">Total</p>
-                    <p className="font-bold text-slate-900">{formatRupiah(order.total)}</p>
-                  </div>
-                  <ChevronRight className="size-5 text-slate-400 transition group-hover:translate-x-1 group-hover:text-indigo-600" />
-                </div>
-              </Link>
-            )
-          })}
+export default function MyOrders() {
+  return (
+    <BookingList
+      title="Pesanan"
+      endpoint="/orders"
+      filters={{ pending: 'Menunggu', paid: 'Lunas', expired: 'Kedaluwarsa', failed: 'Gagal' }}
+      statusOf={(order) => order.status}
+      empty={{
+        icon: Receipt,
+        title: 'Belum ada pesanan',
+        description: 'Setelah Anda memesan tiket, rincian dan status pembayaran akan muncul di sini.',
+      }}
+    >
+      {(orders) => (
+        <div className="space-y-5">
+          {orders.map((order) => <OrderRow key={order.id} order={order} />)}
         </div>
       )}
-    </div>
+    </BookingList>
   )
 }

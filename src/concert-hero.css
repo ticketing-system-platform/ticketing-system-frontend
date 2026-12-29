@@ -1,0 +1,133 @@
+@layer components {
+  .stage {
+    --art-height: clamp(13rem, 60vw, 26rem);
+    --title-size: clamp(2.8rem, 14.6vw, 5.25rem);
+    @apply relative isolate overflow-hidden bg-canvas;
+  }
+  .stage[aria-roledescription] {
+    touch-action: pan-y pinch-zoom;
+  }
+  .stage-photo, .stage-monogram {
+    @apply pointer-events-none absolute inset-x-0 top-0 -z-20 w-full object-cover object-top;
+    height: var(--art-height);
+  }
+  .stage-monogram {
+    background: url('/favicon.svg?te') center 24% / auto 34% no-repeat;
+    opacity: 0.55;
+  }
+  .stage::before {
+    content: '';
+    @apply pointer-events-none absolute inset-0 -z-10;
+    background:
+      linear-gradient(var(--canvas), transparent 12%) top / 100% var(--art-height) no-repeat,
+      linear-gradient(transparent 32%, #080f19c7 67%, var(--canvas) 98%) top / 100% var(--art-height) no-repeat,
+      linear-gradient(transparent calc(var(--art-height) - 1px), var(--canvas) calc(var(--art-height) - 1px));
+  }
+  .stage-inner {
+    @apply relative flex flex-col items-center text-center;
+    padding-block: calc(var(--art-height) * 0.74) 1rem;
+  }
+  .stage-copy {
+    @apply w-full min-w-0 max-w-4xl;
+    text-shadow: 0 2px 18px #02060fc9;
+  }
+  .stage-copy .eyebrow::after {
+    content: '';
+    @apply h-px w-5 bg-current md:w-9;
+  }
+  .stage-title {
+    @apply flex flex-col justify-center font-display font-medium wrap-anywhere;
+    margin-block: 0.75rem 1.375rem;
+    min-height: calc(var(--title-size) * 1.92);
+    font-size: var(--title-size);
+    letter-spacing: -0.035em;
+    line-height: 0.96;
+  }
+  .stage-summary {
+    @apply mx-auto mb-4 grid max-w-2xl items-center text-sm leading-relaxed text-balance text-ivory/95 sm:text-base;
+    min-height: 4lh;
+  }
+  .stage-summary span {
+    @apply line-clamp-4 sm:line-clamp-3;
+  }
+  @media (width >= 26rem) {
+    .stage-summary { min-height: 3lh; }
+  }
+  @media (width >= 40rem) {
+    .stage-summary { min-height: 2lh; }
+  }
+  .stage-title-long {
+    font-size: clamp(1.75rem, 9.45vw, 3.875rem);
+  }
+  .stage-meta {
+    @apply flex flex-col items-center justify-center gap-x-6 gap-y-2 text-sm text-ivory/95 max-[22.5rem]:text-[0.8125rem] md:flex-row md:flex-wrap md:text-base;
+  }
+  .stage-meta p {
+    @apply flex max-w-full items-start justify-center gap-2 text-balance wrap-anywhere;
+  }
+  .stage-cta {
+    text-shadow: none;
+  }
+  .stage-controls {
+    @apply mt-6 flex w-full max-w-72 items-center justify-center gap-3 sm:mt-7;
+  }
+  .stage-count {
+    @apply flex flex-1 items-center gap-3 font-ui text-sm text-ivory/90 tabular-nums;
+  }
+  .stage-controls button, .auth-art .stage-play {
+    @apply inline-flex size-11 items-center justify-center rounded-full border border-ivory/40 bg-midnight/45 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent;
+  }
+
+  .stage-controls .stage-play {
+    @apply border-transparent bg-transparent text-accent hover:bg-accent hover:text-midnight;
+  }
+  .auth-art {
+    background: radial-gradient(ellipse at 30% 70%, var(--subtle), var(--canvas));
+  }
+  .auth-art .stage-photo-auth {
+    object-position: center 20%;
+  }
+  .auth-art .stage-photo-auth[src$="/jazz.webp"] { object-position: 72% 10%; }
+  .auth-art .stage-photo-auth[src$="/blues.webp"] { object-position: 32% 17%; }
+  .auth-art .stage-photo-auth[src$="/opera.webp"] { object-position: 62% 24%; }
+  .auth-art .stage-photo-auth[src$="/soul.webp"] { object-position: 31% 16%; }
+
+  @media (width >= 48rem) {
+    .stage {
+      --title-size: clamp(4.5rem, min(7.6vw, 11.75svh), 7.25rem);
+    }
+    .stage-photo, .stage-monogram {
+      @apply h-full;
+      object-position: center 30%;
+    }
+    .stage::before {
+      background:
+        linear-gradient(var(--canvas), transparent 12%, transparent 65%, var(--canvas) 100%),
+        radial-gradient(ellipse at 50% 60%, #040a15ae 5%, #040a1566 52%, transparent 83%),
+        linear-gradient(transparent 8%, #080f1930 25%, #080f198c 80%);
+    }
+    .stage-inner {
+      justify-content: end;
+      min-height: clamp(38rem, 81svh, 56rem);
+      padding-block: clamp(6rem, 17svh, 13rem) clamp(1.25rem, 3svh, 2.5rem);
+    }
+    .stage-title {
+      margin-block: 1rem 1.25rem;
+    }
+    .stage-title-long {
+      font-size: clamp(3rem, min(6.25vw, 9svh), 5.75rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .stage-photo, .stage-photo-auth {
+      animation: stage-arrive 850ms var(--ease-concert) both;
+    }
+    @keyframes stage-arrive {
+      from {
+        opacity: 0.3;
+        transform: scale(1.025);
+      }
+    }
+  }
+}

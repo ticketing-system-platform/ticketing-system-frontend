@@ -106,7 +106,7 @@ export default function TicketTypes() {
           id="event"
           value={selectedId}
           onChange={handleSelectEvent}
-          className="input max-w-lg"
+          className="input max-w-lg truncate"
         >
           {events.map((event) => (
             <option key={event.id} value={event.id}>
@@ -122,10 +122,10 @@ export default function TicketTypes() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* Form tambah / ubah */}
         <form onSubmit={handleSubmit} className="card h-fit space-y-4 p-5">
-          <h2 className="font-semibold text-slate-900">
+          <h2 className="font-semibold text-ink">
             {editing ? `Ubah "${editing.name}"` : 'Tambah jenis tiket'}
           </h2>
 
@@ -138,9 +138,9 @@ export default function TicketTypes() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               className={`input ${errors.name ? 'input-error' : ''}`}
-              placeholder="Reguler, VIP, Early Bird..."
+              placeholder="Reguler, VIP, VVIP, Royal"
             />
-            {errors.name && <p className="mt-1.5 text-xs text-rose-600">{errors.name[0]}</p>}
+            {errors.name && <p className="mt-1.5 text-xs text-negative">{errors.name[0]}</p>}
           </div>
 
           <div>
@@ -154,9 +154,9 @@ export default function TicketTypes() {
               value={form.price}
               onChange={(e) => setForm({ ...form, price: e.target.value })}
               className={`input ${errors.price ? 'input-error' : ''}`}
-              placeholder="150000"
+              placeholder="750000"
             />
-            {errors.price && <p className="mt-1.5 text-xs text-rose-600">{errors.price[0]}</p>}
+            {errors.price && <p className="mt-1.5 text-xs text-negative">{errors.price[0]}</p>}
           </div>
 
           <div>
@@ -172,10 +172,10 @@ export default function TicketTypes() {
               className={`input ${errors.quota ? 'input-error' : ''}`}
               placeholder="100"
             />
-            {errors.quota && <p className="mt-1.5 text-xs text-rose-600">{errors.quota[0]}</p>}
+            {errors.quota && <p className="mt-1.5 text-xs text-negative">{errors.quota[0]}</p>}
           </div>
 
-          <div className="flex gap-2 pt-2">
+          <div className="flex flex-wrap gap-2 pt-2">
             <button
               type="submit"
               disabled={saving || !selectedId}
@@ -193,7 +193,7 @@ export default function TicketTypes() {
         </form>
 
         {/* Tabel jenis tiket */}
-        <div className="lg:col-span-2">
+        <div className="min-w-0 xl:col-span-2">
           {ticketTypes.length === 0 ? (
             <EmptyState
               icon={Tags}
@@ -201,9 +201,9 @@ export default function TicketTypes() {
               description="Tambahkan jenis tiket agar event bisa dibeli."
             />
           ) : (
-            <div className="card overflow-x-auto">
+            <div className="card table-wrap overflow-hidden">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500 uppercase">
+                <thead className="border-b border-rule bg-canvas text-xs font-semibold text-muted uppercase">
                   <tr>
                     <th className="px-5 py-3">Nama</th>
                     <th className="px-5 py-3 text-right">Harga</th>
@@ -213,25 +213,25 @@ export default function TicketTypes() {
                     <th className="px-5 py-3 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 tabular-nums">
+                <tbody className="divide-y divide-rule tabular-nums">
                   {ticketTypes.map((type) => (
                     <tr
                       key={type.id}
                       className={
-                        editing?.id === type.id ? 'bg-indigo-50/60' : 'hover:bg-slate-50/60'
+                        editing?.id === type.id ? 'bg-tint' : 'hover:bg-subtle/65'
                       }
                     >
-                      <td className="px-5 py-3 font-medium text-slate-900">{type.name}</td>
-                      <td className="px-5 py-3 text-right text-slate-600">
+                      <td data-label="Nama" className="px-5 py-3 font-medium text-ink">{type.name}</td>
+                      <td data-label="Harga" className="px-5 py-3 text-right text-muted">
                         {formatRupiah(type.price)}
                       </td>
-                      <td className="px-5 py-3 text-right text-slate-600">{type.quota}</td>
-                      <td className="px-5 py-3 text-right text-slate-600">{type.sold}</td>
-                      <td className="px-5 py-3 text-right font-semibold text-slate-900">
+                      <td data-label="Kuota" className="px-5 py-3 text-right text-muted">{type.quota}</td>
+                      <td data-label="Terjual" className="px-5 py-3 text-right text-muted">{type.sold}</td>
+                      <td data-label="Sisa" className="px-5 py-3 text-right font-semibold text-ink">
                         {type.remaining}
                       </td>
-                      <td className="px-5 py-3">
-                        <div className="flex justify-end gap-1">
+                      <td data-label="Aksi" className="px-5 py-3">
+                        <div className="flex flex-wrap justify-end gap-1">
                           <button
                             onClick={() => handleEdit(type)}
                             className="btn btn-ghost px-2.5 py-2"
@@ -241,7 +241,7 @@ export default function TicketTypes() {
                           </button>
                           <button
                             onClick={() => handleDelete(type)}
-                            className="btn btn-ghost px-2.5 py-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                            className="btn btn-ghost px-2.5 py-2 text-negative hover:bg-negative/10 hover:text-negative"
                             title="Hapus"
                           >
                             <Trash2 className="size-4" />

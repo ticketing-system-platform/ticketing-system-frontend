@@ -46,34 +46,43 @@ let qrVideoPath = ''
 test.describe('Publik', () => {
   test('beranda menampilkan event tayang dan pencarian', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Event Mendatang' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Jadwal Konser' })).toBeVisible()
 
-    const cards = page.locator('a[href^="/events/"]')
+    const cards = page.locator('#konser a[href^="/events/"]')
     await expect(cards.first()).toBeVisible()
-    expect(await cards.count()).toBeGreaterThanOrEqual(4)
-    await expect(page.getByText('Stand Up Comedy Night')).toBeVisible()
+    expect(await cards.count()).toBeGreaterThanOrEqual(56)
+    await expect(cards.getByText('Midnight Jazz Royale')).toBeVisible()
+    const banners = cards.locator('img[src*="/images/concerts/"]')
+    await expect(banners).toHaveCount(56)
+    // Pastikan gambar di luar layar juga termuat meski kartu memakai lazy loading.
+    await banners.evaluateAll((images) => {
+      for (const image of images) image.loading = 'eager'
+    })
+    await expect.poll(() => banners.evaluateAll((images) => images.filter((img) => img.naturalWidth > 0).length))
+      .toBe(56)
     // Event berstatus draft tidak boleh tampil di publik
     await expect(page.getByText('Pameran Seni Rupa Nusantara')).toHaveCount(0)
 
-    await page.getByPlaceholder('Cari nama event atau kota...').fill('comedy')
+    await page.getByPlaceholder('Cari konser atau kota...').fill('keroncong')
     await page.getByRole('button', { name: 'Cari' }).click()
-    await expect(page.getByRole('heading', { name: 'Hasil pencarian "comedy"' })).toBeVisible()
-    await expect(cards).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: 'Hasil pencarian "keroncong"' })).toBeVisible()
+    await expect(cards).toHaveCount(8)
+    await expect(cards.first()).toContainText('Mahakarya Keroncong Nusantara')
 
-    await page.getByPlaceholder('Cari nama event atau kota...').fill('tidak-ada-event-ini')
+    await page.getByPlaceholder('Cari konser atau kota...').fill('tidak-ada-event-ini')
     await page.getByRole('button', { name: 'Cari' }).click()
-    await expect(page.getByText('Event tidak ditemukan')).toBeVisible()
+    await expect(page.getByText('Konser tidak ditemukan')).toBeVisible()
   })
 
   test('detail event, batas jumlah tiket, dan wajib login untuk membeli', async ({ page }) => {
-    await page.goto('/events/stand-up-comedy-night')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stand Up Comedy Night')
+    await page.goto('/events/midnight-jazz-royale')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Midnight Jazz Royale')
 
     const buy = page.getByRole('button', { name: 'Masuk untuk Membeli' })
     await expect(buy).toBeDisabled() // belum memilih tiket
 
     // Tombol + berhenti di batas sisa kuota (maksimal 10 per jenis tiket)
-    const card = ticketCard(page, 'Front Row')
+    const card = ticketCard(page, 'Royal')
     const remaining = await remainingOf(card)
     const max = Math.min(remaining, 10)
     const plus = card.locator('button').last()
@@ -136,8 +145,8 @@ test.describe('Customer', () => {
   }) => {
     test.setTimeout(240_000)
 
-    await page.goto('/events/tech-conference-indonesia')
-    const plus = ticketCard(page, 'Student').locator('button').last()
+    await page.goto('/events/mahakarya-keroncong-nusantara')
+    const plus = ticketCard(page, 'Reguler').locator('button').last()
     await plus.click()
     await plus.click()
     await page.getByRole('button', { name: 'Beli Tiket' }).click()
@@ -145,7 +154,7 @@ test.describe('Customer', () => {
     // Halaman Checkout
     await expect(page).toHaveURL(/\/checkout$/)
     await expect(page.getByText(customer.email)).toBeVisible()
-    await expect(page.getByText('Total bayar').locator('..')).toContainText(/Rp\s?200\.000/)
+    await expect(page.getByText('Total bayar').locator('..')).toContainText(/Rp\s?1\.000\.000/)
     await page.getByRole('button', { name: 'Bayar Sekarang' }).click()
 
     // Popup Snap: pilih BCA Virtual Account, lalu bayar di simulator
@@ -167,7 +176,7 @@ test.describe('Customer', () => {
     ).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText('Lunas')).toBeVisible()
 
-    const codes = page.getByText(/^TKT-[A-Z0-9]{10} · Student$/)
+    const codes = page.getByText(/^TKT-[A-Z0-9]{10} · Reguler$/)
     await expect(codes).toHaveCount(2)
     paidOrder.tickets = (await codes.allInnerTexts()).map((text) => text.split(' · ')[0])
   })
@@ -176,7 +185,7 @@ test.describe('Customer', () => {
     await page.goto('/orders')
     const row = page.locator('a', { hasText: paidOrder.code })
     await expect(row).toContainText('Lunas')
-    await expect(row).toContainText('2× Student')
+    await expect(row).toContainText('2× Reguler')
 
     await page.getByRole('link', { name: 'Tiket Saya' }).click()
     await expect(page.locator('button[title="Perbesar QR"] svg')).toHaveCount(2)
@@ -206,7 +215,7 @@ test.describe('Customer', () => {
   })
 
   test('order pending menahan kuota, bayar ulang, lalu kedaluwarsa', async ({ page }) => {
-    await page.goto('/events/stand-up-comedy-night')
+    await page.goto('/events/midnight-jazz-royale')
     const card = ticketCard(page, 'Reguler')
     const before = await remainingOf(card)
     await card.locator('button').last().click()
@@ -229,7 +238,7 @@ test.describe('Customer', () => {
     await expect(page.locator('#snap-midtrans')).toBeHidden()
 
     // Kuota ditahan selama order pending
-    await page.goto('/events/stand-up-comedy-night')
+    await page.goto('/events/midnight-jazz-royale')
     expect(await remainingOf(ticketCard(page, 'Reguler'))).toBe(before - 1)
 
     if (remote) {
@@ -247,7 +256,7 @@ test.describe('Customer', () => {
     await expect(page.getByRole('heading', { name: 'Order Kedaluwarsa' })).toBeVisible()
 
     // Kuota dikembalikan
-    await page.goto('/events/stand-up-comedy-night')
+    await page.goto('/events/midnight-jazz-royale')
     expect(await remainingOf(ticketCard(page, 'Reguler'))).toBe(before)
   })
 
@@ -356,9 +365,9 @@ test.describe('Admin', () => {
     await expect(page.locator('tr', { hasText: eventTitle })).toHaveCount(0)
 
     // Event yang sudah punya transaksi tidak boleh dihapus
-    await page.locator('tr', { hasText: 'Tech Conference Indonesia' }).getByTitle('Hapus').click()
+    await page.locator('tr', { hasText: 'Mahakarya Keroncong Nusantara' }).getByTitle('Hapus').click()
     await expect(page.getByText(/Event sudah memiliki transaksi/)).toBeVisible()
-    await expect(page.locator('tr', { hasText: 'Tech Conference Indonesia' })).toHaveCount(1)
+    await expect(page.locator('tr', { hasText: 'Mahakarya Keroncong Nusantara' })).toHaveCount(1)
   })
 
   test('transaksi: filter status dan pencarian', async ({ page }) => {
