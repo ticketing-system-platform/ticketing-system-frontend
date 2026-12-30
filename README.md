@@ -4,6 +4,8 @@
   <p><strong>Modern, Ultra-Fast Single Page Application (SPA) for Event Discovery & Ticketing</strong></p>
   <p><em>Built with React 19, Tailwind CSS v4, Midtrans Snap Popup Payment, Real-time Camera QR Scanner & Playwright E2E Smoke Testing.</em></p>
 
+  <p><strong><a href="https://warticket.my.id">Buka situs live</a></strong> · <a href="https://warticket.my.id/login">Coba akun demo User atau Admin</a></p>
+
   <p>
     <a href="https://react.dev"><img src="https://img.shields.io/badge/Framework-React%2019-61DAFB?style=flat-square&logo=react" alt="React 19" /></a>
     <a href="https://vite.dev"><img src="https://img.shields.io/badge/Bundler-Vite%208-646CFF?style=flat-square&logo=vite" alt="Vite 8" /></a>
