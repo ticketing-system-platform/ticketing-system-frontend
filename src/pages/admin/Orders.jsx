@@ -4,6 +4,7 @@ import EmptyState from '../../components/EmptyState'
 import PageLoader from '../../components/Loading'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
+import { useAuth } from '../../context/AuthContext'
 import api from '../../lib/api'
 import { formatRupiah, formatShortDateTime } from '../../lib/format'
 
@@ -18,6 +19,7 @@ const tabs = [
 ]
 
 export default function Orders() {
+  const { user } = useAuth()
   const [error, setError] = useState(false)
   const [orders, setOrders] = useState([])
   const [meta, setMeta] = useState(null) // info pagination dari Laravel
@@ -89,7 +91,7 @@ export default function Orders() {
               aria-label="Cari transaksi"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Kode order / nama / email"
+              placeholder={user.is_demo ? 'Kode order / nama' : 'Kode order / nama / email'}
               className="input pl-9"
             />
           </div>

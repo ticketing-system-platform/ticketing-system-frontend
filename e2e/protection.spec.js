@@ -250,3 +250,47 @@ test.describe('Penjualan dan pengembalian dana', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
   })
 })
+
+test.describe('Mode demo', () => {
+  const demo = (role) => ({
+    '/me': { data: { id: 1, name: 'Akun Demo', email: 'demo@example.test', role, is_demo: true, favorites: [], genres: [] } },
+  })
+  const refused = { status: 403, json: { message: 'Mode demo: perubahan tidak disimpan.' } }
+
+  test('admin demo melihat alasan perubahannya ditolak, juga dari bawah daftar yang panjang', async ({ page }) => {
+    const shows = Array.from({ length: 30 }, (_, index) => ({ ...show, id: index + 1, title: 'Konser ' + (index + 1) }))
+    const type = { id: 2, name: 'Reguler', price: 750000, quota: 6, sold: 1, remaining: 5 }
+    await openAs(page, 'admin', {
+      ...demo('admin'),
+      '/admin/events': { data: shows },
+      '/admin/events/30': refused,
+      '/admin/ticket-types': { data: [type] },
+      '/admin/ticket-types/2': refused,
+    })
+    page.on('dialog', (dialog) => dialog.accept())
+    const notice = page.getByRole('alert')
+
+    await page.goto('/admin/events')
+    await expect(page.getByText('Email pelanggan disamarkan.')).toBeVisible()
+    for (const attempt of ['pertama', 'berikutnya']) {
+      await test.step('percobaan ' + attempt, async () => {
+        await page.locator('button[title="Hapus"]').last().click()
+        await expect(notice).toHaveText(refused.json.message)
+        await expect(notice).toBeInViewport()
+      })
+    }
+
+    await page.goto('/admin/ticket-types?event_id=1')
+    await page.locator('button[title="Ubah"]').click()
+    await page.getByRole('button', { name: 'Simpan', exact: true }).click()
+    await expect(notice).toHaveText(refused.json.message)
+  })
+
+  test('nama akun demo terkunci, tetapi preferensi tetap bisa disimpan', async ({ page }) => {
+    await openAs(page, 'customer', demo('customer'))
+    await page.goto('/profile')
+    await expect(page.getByLabel('Nama lengkap')).toBeDisabled()
+    await page.getByRole('button', { name: 'Simpan profil' }).click()
+    await expect(page.getByText('Profil tersimpan.')).toBeVisible()
+  })
+})

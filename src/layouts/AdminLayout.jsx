@@ -4,6 +4,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import Alert from '../components/Alert'
 import Logo from '../components/Logo'
 import StatusBadge from '../components/StatusBadge'
 import { useAuth } from '../context/AuthContext'
@@ -154,6 +155,14 @@ export default function AdminLayout() {
           <Activity key={pathname} stats={stats} error={error} />
         </header>
         <main className="mx-auto max-w-7xl py-6 sm:py-9">
+          {user.is_demo && (
+            <div className="mb-6">
+              <Alert>
+                <strong>Mode demo.</strong> Semua halaman dan formulir boleh dicoba, tetapi perubahannya tidak
+                disimpan. Email pelanggan disamarkan.
+              </Alert>
+            </div>
+          )}
           <Outlet context={{ stats, error, refresh: () => setAttempt((n) => n + 1) }} />
         </main>
       </div>

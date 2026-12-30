@@ -29,6 +29,7 @@ export default function Events() {
 
   async function handleDelete(event) {
     if (!confirm(`Hapus event "${event.title}"?`)) return
+    setMessage({ type: 'success', text: '' })
 
     try {
       const res = await api.delete(`/admin/events/${event.id}`)
@@ -56,7 +57,7 @@ export default function Events() {
 
       {message.text && (
         <div className="mb-4">
-          <Alert type={message.type}>{message.text}</Alert>
+          <Alert type={message.type} reveal>{message.text}</Alert>
         </div>
       )}
 

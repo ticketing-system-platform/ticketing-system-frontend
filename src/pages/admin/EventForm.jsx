@@ -122,7 +122,7 @@ export default function EventForm() {
 
       <form onSubmit={handleSubmit} className="grid gap-6 xl:grid-cols-3">
         <div className="card space-y-5 p-5 sm:p-6 xl:col-span-2">
-          {message && <Alert type="error">{message}</Alert>}
+          {message && <Alert type="error" reveal>{message}</Alert>}
 
           <div>
             <label htmlFor="title" className="label">

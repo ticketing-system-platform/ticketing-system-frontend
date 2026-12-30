@@ -1,17 +1,17 @@
 import { ArrowRight } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import Alert from '../components/Alert'
 import AuthCard from '../components/AuthCard'
 import AuthField from '../components/AuthField'
 import { Spinner } from '../components/Loading'
 import { useAuth } from '../context/AuthContext'
-import { getErrorMessage, getFieldErrors } from '../lib/api'
+import api, { getErrorMessage, getFieldErrors } from '../lib/api'
 
-const demoAccounts = import.meta.env.DEV ? [
+const demoAccounts = [
   { label: 'User', email: 'budi@tiket.test' },
   { label: 'Admin', email: 'admin@tiket.test' },
-] : []
+]
 
 export default function Login() {
   const { user, login } = useAuth()
@@ -22,6 +22,18 @@ export default function Login() {
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [showDemo, setShowDemo] = useState(import.meta.env.DEV)
+
+  // Di situs live, tombol akun demo hanya ada jika backend sudah membatasi akun itu (DEMO_MODE)
+  useEffect(() => {
+    if (import.meta.env.DEV) return
+    const controller = new AbortController()
+    api
+      .get('/demo', { signal: controller.signal })
+      .then((res) => setShowDemo(res.data.data.enabled))
+      .catch(() => {}) // tanpa tombol, login biasa tetap bisa dipakai
+    return () => controller.abort()
+  }, [])
 
   if (user) {
     const destination = state?.from ?? (user.role === 'admin' ? '/admin' : '/')
@@ -117,9 +129,11 @@ export default function Login() {
         </button>
       </form>
 
-      {import.meta.env.DEV && (
+      {showDemo && (
         <div className="mt-6 border-t border-rule pt-5">
-          <p className="text-center font-ui text-xs font-semibold text-muted">Akun pengembangan</p>
+          <p className="text-center font-ui text-xs font-semibold text-muted">
+            {import.meta.env.DEV ? 'Akun pengembangan' : 'Coba akun demo: pilih salah satu, lalu tekan Masuk'}
+          </p>
           <div className="mt-3 grid grid-cols-2 gap-3">
             {demoAccounts.map(({ label, email }) => (
               <button

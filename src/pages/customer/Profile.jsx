@@ -51,8 +51,9 @@ export default function Profile() {
           <h2 className="card-title">Pengaturan akun</h2>
           <div>
             <label className="label" htmlFor="display-name">Nama lengkap</label>
-            <input className="input" id="display-name" autoComplete="name" required maxLength={100}
-              value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="input disabled:cursor-not-allowed disabled:opacity-60" id="display-name" autoComplete="name" required maxLength={100}
+              disabled={user.is_demo} value={name} onChange={(e) => setName(e.target.value)} />
+            {user.is_demo && <p className="mt-1.5 text-xs text-muted">Nama akun demo tidak bisa diubah.</p>}
           </div>
           <fieldset>
             <legend className="label">Genre pilihan</legend>

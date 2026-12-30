@@ -61,6 +61,7 @@ export default function TicketTypes() {
     e.preventDefault()
     setSaving(true)
     setErrors({})
+    setMessage({ type: 'success', text: '' })
 
     try {
       if (editing) {
@@ -73,7 +74,10 @@ export default function TicketTypes() {
       resetForm()
       loadTicketTypes(selectedId)
     } catch (error) {
-      setErrors(getFieldErrors(error))
+      const fieldErrors = getFieldErrors(error)
+      setErrors(fieldErrors)
+      // Pesan umum hanya ditampilkan jika bukan error validasi per field
+      if (Object.keys(fieldErrors).length === 0) setMessage({ type: 'error', text: getErrorMessage(error) })
     } finally {
       setSaving(false)
     }
@@ -81,6 +85,7 @@ export default function TicketTypes() {
 
   async function handleDelete(ticketType) {
     if (!confirm(`Hapus jenis tiket "${ticketType.name}"?`)) return
+    setMessage({ type: 'success', text: '' })
 
     try {
       const res = await api.delete(`/admin/ticket-types/${ticketType.id}`)
@@ -118,7 +123,7 @@ export default function TicketTypes() {
 
       {message.text && (
         <div className="mb-4">
-          <Alert type={message.type}>{message.text}</Alert>
+          <Alert type={message.type} reveal>{message.text}</Alert>
         </div>
       )}
 
