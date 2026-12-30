@@ -78,7 +78,7 @@ export default function Dashboard() {
         <p className="flex items-center gap-2 text-sm text-ivory">
           <Wallet className="size-4" /> Total pendapatan (order lunas)
         </p>
-        <p className="mt-2 font-display text-5xl font-semibold tracking-tight wrap-anywhere text-accent tabular-nums sm:text-7xl">
+        <p className="mt-2 font-display text-4xl font-semibold tracking-tight wrap-anywhere text-accent tabular-nums sm:text-7xl">
           {formatRupiah(stats.revenue)}
         </p>
       </div>

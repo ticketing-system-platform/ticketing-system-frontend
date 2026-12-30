@@ -158,8 +158,8 @@ export default function AdminLayout() {
           {user.is_demo && (
             <div className="mb-6">
               <Alert>
-                <strong>Mode demo.</strong> Semua halaman dan formulir boleh dicoba, tetapi perubahannya tidak
-                disimpan. Email pelanggan disamarkan.
+                <strong>Mode demo.</strong> Pesanan dan pelanggannya hanya contoh. Semua halaman dan formulir boleh
+                dicoba, tetapi perubahannya tidak disimpan. Email pelanggan disamarkan.
               </Alert>
             </div>
           )}
